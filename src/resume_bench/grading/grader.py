@@ -22,7 +22,7 @@ def _load_pipeline_results(pipeline_name: str, split: str) -> dict[str, dict]:
                 record = json.load(f)
         except ValueError:
             record = None
-        if not isinstance(record, dict):  # a truncated or malformed result file is a failed run
+        if not isinstance(record, dict):
             continue
 
         resume_id = record.get("resume_id", path.stem.replace(".result", ""))
@@ -36,7 +36,7 @@ def _load_pipeline_results(pipeline_name: str, split: str) -> dict[str, dict]:
 
 
 def check_label_version(cases: list) -> str | None:
-    """A warning when the labels are not tagged with this schema's version (other labels score wrongly)."""
+    """Warn when labels are not tagged with this schema version."""
     import re
 
     from resume_bench.schema import RESUME_SCHEMA
@@ -44,7 +44,7 @@ def check_label_version(cases: list) -> str | None:
     want = str(RESUME_SCHEMA.get("x-benchmark-version") or "")
     major = re.match(r"\d+", want)
 
-    def _major(tag: str) -> str | None:  # "2.0", "resume_v2" and "v2" are all version 2
+    def _major(tag: str) -> str | None:
         m = re.search(r"(\d+)", tag or "")
         return m.group(1) if m else None
 
@@ -56,15 +56,10 @@ def check_label_version(cases: list) -> str | None:
 
 
 def _parse_output(record: dict) -> dict | None:
-    """The parsed output of a result record, or None when it is missing or not a JSON object.
-
-    ``output`` wins when present (an empty object is a valid, empty prediction); ``raw_output`` is used
-    only when ``output`` is absent, and a raw string is parsed as JSON. Anything that is not an object
-    is invalid and scores as a failure.
-    """
+    """Parsed output of a result record, or None if missing, not a JSON object, or a raw_output with no resume sections."""
     if record.get("output") is not None:
         out = record.get("output")
-    else:  # raw_output counts only when it holds resume sections (as an object or a JSON string), not a provider wrapper
+    else:
         out = record.get("raw_output")
         if isinstance(out, str):
             try:
@@ -95,7 +90,7 @@ def bootstrap_ci(values: list[float], n_boot: int = 2000, seed: int = 0) -> tupl
 
 
 def paired_bootstrap(a: list[float], b: list[float], n_boot: int = 2000, seed: int = 0) -> dict:
-    """Paired bootstrap over the same resumes: mean difference a - b, its 95% interval, and how often a wins."""
+    """Paired bootstrap: mean difference a - b, its 95% interval and win rate."""
     import numpy as np
 
     if len(a) != len(b) or not a:
@@ -159,11 +154,11 @@ def grade_pipelines_strict(
         for resume_id, gt in gt_by_id.items():
             pred = predictions.get(resume_id)
 
-            if pred is None:  # missing, failed or malformed: scored 0 against the label, kept in the mean
+            if pred is None:
                 errors += 1
                 failed = score_resume_strict(gt, {}, sections, gate=gate)
                 for key in ("f1", "precision", "recall", "micro_f1", "micro_precision", "micro_recall"):
-                    failed[key] = 0.0  # a failed run scores 0 even when the label has no scored units
+                    failed[key] = 0.0
                 failed["resume_id"] = resume_id
                 failed["completed"] = False
                 scores.append(failed)
@@ -180,7 +175,6 @@ def grade_pipelines_strict(
             scores.append(result)
 
         completed_count = sum(1 for s in scores if s.get("completed"))
-        # an empty object (what a runner stores when the reply was not JSON) is graded but not counted as parsed
         parsed_count = sum(1 for rid in gt_by_id if predictions.get(rid))
 
         def _mean(key: str, scores: list[dict] = scores) -> float:
@@ -204,18 +198,18 @@ def grade_pipelines_strict(
         from resume_bench.grading.strict import _prf
 
         micro_p, micro_r, micro_f = (
-            (1.0, 1.0, 1.0)  # nothing expected and nothing predicted anywhere: as for one resume
+            (1.0, 1.0, 1.0)
             if not total_expected and not total_predicted and completed_count == len(scores)
             else _prf(total_correct, total_expected, total_predicted)
         )
         reports[name] = {
-            "macro_f1": round(macro_f1, 4),  # section-averaged F1 per resume, then averaged over resumes
+            "macro_f1": round(macro_f1, 4),
             "macro_f1_ci95": tuple(round(x, 4) for x in bootstrap_ci([s["f1"] for s in scores])),
             "doc_micro_f1_ci95": tuple(round(x, 4) for x in bootstrap_ci([s.get("micro_f1", 0.0) for s in scores])),
             "macro_precision": round(_mean("precision"), 4),
             "macro_recall": round(_mean("recall"), 4),
-            "doc_micro_f1": round(_mean("micro_f1"), 4),  # pooled-unit F1 per resume, averaged over resumes
-            "micro_f1": round(micro_f, 4),  # all units of all resumes pooled
+            "doc_micro_f1": round(_mean("micro_f1"), 4),
+            "micro_f1": round(micro_f, 4),
             "micro_precision": round(micro_p, 4),
             "micro_recall": round(micro_r, 4),
             "parsed_output_rate": round(parsed_count / len(gt_by_id), 4) if gt_by_id else 0.0,

@@ -6,45 +6,25 @@ extraction.
 1. **Per-field units.**  Each field in a matched entity is scored
    independently — partial credit for records that match some fields but
    not all.
-2. **Identity matching.**  Entities in structured sections (experience,
-   education, projects, etc.) are matched by identity fields (company,
-   institution + studyType + years, …): among pairs
-   that pass a configurable gate (default 1.0 = all identity fields must
-   match), an optimal one-to-one (Hungarian) assignment, so list order does
-   not count.  Keyword sections (languages, interests, profiles,
-   publications) use Hungarian alignment on mismatched cells.
+2. **Identity matching.**  Entities in structured sections are matched by
+   identity fields (company, institution + studyType + years, …) with a
+   configurable gate (default 1.0 = all identity fields must match) and a
+   one-to-one Hungarian assignment, so list order does not count.  Keyword
+   sections (languages, interests, profiles, publications) use Hungarian
+   alignment.
 3. **Empty is not free.**  Basics fields count only where the label or the
    parser has a value.  Skills: one unit per skill.
-4. **Section-averaged and pooled.**  Per document, F1 / precision / recall are
-   computed per section (sections present in the label or the output) and
-   averaged, so every section weighs the same; a section only one side has
-   scores 0.  ``micro_*`` pools all units of the document instead.
-5. **Exact text.**  Strings match ignoring only letter case (Unicode case folding),
-   whitespace (all of it, so line wraps do not count) and decorative icons —
-   punctuation and spelling count.
-   Bullet lines are compared as a multiset (their order does not count).
-   Typographic variants of one character are folded (hyphens/dashes → "-",
-   apostrophes → "'", double quotes → '"', soft hyphens read as "-" (in these PDFs they occur only at a line end, where the page prints a hyphen), ligatures
-   expanded); bullet glyphs are not dashes.  Booleans match only
-   booleans, numbers only numbers, a numeric string read as its number ("2020" equals 2020).  A malformed output (not an object) or item scores as empty /
-   spurious instead of raising.
-6. **Boolean null ≡ false.**  For boolean flags (``hasPersonalPhoto``,
-   ``currentlyWorkHere``, ``inProgress``, etc.), ``null`` (not stated) is
-   treated as ``false`` on either side.  ``references.status`` is three-valued
-   (true: a referee is printed; false: "available on request"; null: not
-   mentioned) and is compared as written.
-   Identity years (``startYear``, ``endYear``) printed on one side only do not
-   block a pairing; they are scored as ordinary fields.
-7. **Nested entries.**  Inside a matched experience entry, its ``positions[]``
-   (title, dates, current flag, role description) are aligned one-to-one and
-   scored field by field; inside a matched custom section, its ``items[]``
-   (subHeader, summary, dates, bullets) are scored the same way.  Description
-   groups (``{sectionTitle, items}``) are scored by their lines; group titles
-   and section titles are not scored, except ``customSections.sectionTitle``,
-   which identifies a custom section and must match.
-8. **Basics name.**  ``fullName``, ``prefix`` and ``suffix`` are scored (the
-   ``basics`` key fields in ``sections.py``); ``fname`` and ``lname`` are in the
-   schema but not scored.
+4. **Section-averaged.**  Per document, F1 / precision / recall are computed
+   per section and averaged, so every section weighs the same.
+5. **Exact text.**  Strings match ignoring letter case, whitespace and
+   decorative icons; punctuation and spelling count.  Typographic variants
+   of one character are folded.  Bullet lines are compared as a multiset.
+6. **Boolean flags.**  ``null`` is treated as ``false``.  ``references.status``
+   is compared as written.
+7. **Nested entries.**  Experience ``positions[]`` and custom section
+   ``items[]`` are aligned one-to-one and scored field by field inside a
+   matched entry.
+8. **Basics name.**  ``fullName``, ``prefix`` and ``suffix`` are scored.
 
 """
 
@@ -136,7 +116,6 @@ SECTION_SCHEMA_FIELDS: dict[str, list[str]] = {
     "personalSummary": ["text"],
 }
 
-# Lists nested inside an entity, scored inside a matched pair: section -> (list field, scored fields of one entry)
 NESTED_FIELDS: dict[str, tuple[str, list[str]]] = {
     "experience": (
         "positions",
@@ -196,7 +175,8 @@ def _unwrap_items(section_data):
     - list → return as-is (already a list of entities)
     - dict with "items" key → return items list (standard wrapper)
     - dict without "items" → return [dict] (singleton like personalSummary)
-    - anything else → return []
+    - empty, None or False → return []
+    - any other value → return [value]
     """
     if isinstance(section_data, list):
         return section_data
@@ -204,38 +184,36 @@ def _unwrap_items(section_data):
         if "items" not in section_data:
             return [section_data]
         items = section_data["items"]
-        if items is None or items is False or _is_empty(items):  # null, "", false: an empty placeholder
+        if items is None or items is False or _is_empty(items):
             return []
         if isinstance(items, list):
             return items
-        return [items]  # one object written without its list, or one malformed value (one bad unit)
+        return [items]
     if section_data is False or _is_empty(section_data):
         return []
-    return [section_data]  # a malformed section value with content: one bad unit
+    return [section_data]
 
 
 _SKILL_SEP = re.compile(
     r"[,;|\u2502\u2503\uff5c\u2223\u2022\u25aa\u25cf\u30fb\u2219\u25e6\uff0c\u3001\u060c\u25a0\u25c6\u2023\u2043\u25cb\u22c5\u2981\u2027\uf0b7]|\s\u00b7|\u00b7\s"
-)  # middot only when spaced ("Intel·ligència" stays)
+)
 
 
 _INVISIBLE = dict.fromkeys(
     map(
         ord,
         "\u200b\u200c\u200d\u2060\u2061\u2062\u2063\u2064\ufeff\u00ad"
-        "\u200e\u200f\u061c\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"  # direction marks
-        "\u3164\u2800",  # blank-looking fillers (Hangul filler, braille blank)
+        "\u200e\u200f\u061c\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"
+        "\u3164\u2800",
     )
 )
 
 
-_PUA = re.compile(
-    "^\\s*[\ue000-\uf8ff][\ue000-\uf8ff\\s]*$"
-)  # a value made only of private-use glyphs is garbled text, not empty
+_PUA = re.compile("^\\s*[\ue000-\uf8ff][\ue000-\uf8ff\\s]*$")
 
 
 def _text_blank(x: object) -> bool:
-    """One emptiness test for a line of text (bullet, skill): null, false, or empty after invisible characters."""
+    """True if a text line is empty."""
     if isinstance(x, (dict, list)):
         return _blank(x)
     return (
@@ -246,21 +224,20 @@ def _text_blank(x: object) -> bool:
 
 
 def _blank(x: object) -> bool:
-    """A blank placeholder item: null, false, an empty or invisible-only string, a list of blanks, or an object
-    with no text or number in it (only empty values and flags: a stub such as {"currentlyWorkHere": false})."""
+    """True if an item has no text or number in it."""
     if x is None or x is False:
         return True
     if isinstance(x, str):
         return not x.translate(_INVISIBLE).strip()
     if isinstance(x, list):
         return all(_blank(y) for y in x)
-    if isinstance(x, dict):  # no text or number: only empty values and boolean flags
+    if isinstance(x, dict):
         return all(isinstance(v, bool) or (v != 0 and _blank(v)) for v in x.values())
     return False
 
 
 def _skill_list(category: object) -> list:
-    """The skills of one category; a single string is one entry (split at separators later), not characters."""
+    """Skills of one category as a list."""
     if not isinstance(category, dict):
         return []
     s = category.get("skills")
@@ -270,8 +247,7 @@ def _skill_list(category: object) -> list:
 
 
 def _drop_lead_and(items: list, label_keys: set) -> list:
-    """', and' is a comma: an output item that starts with 'and ' (a list the parser already split at its commas)
-    loses that word when the label holds the bare item and not the item with 'and'."""
+    """Drop a leading 'and ' left over from splitting a list at commas."""
     out = []
     for s in items:
         if isinstance(s, str) and re.match(r"\s*and\s+", s, flags=re.I):
@@ -283,7 +259,7 @@ def _drop_lead_and(items: list, label_keys: set) -> list:
 
 
 def _split_named_items(items: list[dict]) -> list[dict]:
-    """Interests split exactly like skills: one item per separated part of its name (other fields copied)."""
+    """Split interests the same way as skills."""
     out: list[dict] = []
     for x in items:
         n = x.get("name")
@@ -303,7 +279,7 @@ def _split_comma_skills(skills: list[str]) -> list[str]:
             continue
         if _SKILL_SEP.search(s):
             parts = [x.strip() for x in _SKILL_SEP.split(s)]
-            parts = [parts[0]] + [re.sub(r"^and\s+", "", x, flags=re.I) for x in parts[1:]]  # ", and" is a comma
+            parts = [parts[0]] + [re.sub(r"^and\s+", "", x, flags=re.I) for x in parts[1:]]
             result.extend(x for x in parts if x)
         else:
             result.append(s)
@@ -357,8 +333,7 @@ def _rb_align_entities(
     pred_items: list[dict],
     s_fields: Sequence[str],
 ) -> tuple[list[tuple[int, int]], list[int], list[int]]:
-    """Align entities with an optimal one-to-one assignment (Hungarian) that maximizes the correct units among
-    pairs whose names do not differ, so list order never changes a score.
+    """Align entities with a one-to-one Hungarian assignment.
 
     Returns ``(matched_pairs, missed_gt_indices, spurious_pred_indices)``.
     """
@@ -368,9 +343,9 @@ def _rb_align_entities(
     n, m = len(gt_items), len(pred_items)
     cost_matrix = np.zeros((n, m))
 
-    id_field = s_fields[0] if s_fields else None  # keyword sections: name / network identifies the entry
+    id_field = s_fields[0] if s_fields else None
 
-    def _names_differ(g: dict, p: dict) -> bool:  # German/Fluent is not French/Fluent
+    def _names_differ(g: dict, p: dict) -> bool:
         gi_, pi_ = g.get(id_field), p.get(id_field)
         return bool(id_field) and not _empty(gi_) and not _empty(pi_) and not _field_passes(id_field, gi_, pi_)
 
@@ -378,9 +353,9 @@ def _rb_align_entities(
         for j, pred in enumerate(pred_items):
             mismatches, total = _rb_cell_mismatch_count(gt, pred, s_fields)
             if _names_differ(gt, pred) or (total > 0 and mismatches == total):
-                continue  # never paired: cost 0
+                continue
             c, _, _ = _score_record(gt, pred, s_fields)
-            cost_matrix[i][j] = -(c + 1e-6 * (1 + total - mismatches))  # expected / predicted units do not depend on it
+            cost_matrix[i][j] = -(c + 1e-6 * (1 + total - mismatches))
 
     row_ind, col_ind = linear_sum_assignment(cost_matrix)
 
@@ -404,17 +379,13 @@ def _rb_align_entities(
 
 _GLYPHS = str.maketrans(
     {
-        **{c: "-" for c in "‐‑‒–—―−\uff0d\ufe58\ufe63"},  # dashes only (also fullwidth / small): bullets are not
+        **{c: "-" for c in "‐‑‒–—―−\uff0d\ufe58\ufe63"},
         **{c: "'" for c in "‘’‚‛′ʼ"},
         **{c: '"' for c in "“”„‟″"},
-        "\u22c6": "\u2605",  # star operator drawn as a filled rating star
-        **{
-            c: str(i) for i, c in enumerate("\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079")
-        },  # raised digits
-        **{
-            c: str(i) for i, c in enumerate("\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089")
-        },  # lowered digits
-        **{c: "|" for c in "\u2502\u2503\uff5c\u2223"},  # box-drawing / fullwidth / divides bars look like "|"
+        "\u22c6": "\u2605",
+        **{c: str(i) for i, c in enumerate("\u2070\u00b9\u00b2\u00b3\u2074\u2075\u2076\u2077\u2078\u2079")},
+        **{c: str(i) for i, c in enumerate("\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089")},
+        **{c: "|" for c in "\u2502\u2503\uff5c\u2223"},
         "­": None,
     }
 )
@@ -428,12 +399,12 @@ def normalize(s: object) -> str:
     """Whitespace collapsing + typographic variant folding; case and punctuation are kept."""
     if s is None:
         return ""
-    t = unicodedata.normalize("NFC", str(s)).replace("\u00ad", "-")  # soft hyphens occur at line ends, printed as "-"
+    t = unicodedata.normalize("NFC", str(s)).replace("\u00ad", "-")
     t = re.sub(
         r"(?<=[^\W\d_][-\u2010\u2011\u2012\u2013\u2014\u2015\u2212])[^\S\n]*\n\s*(?=\S)|(?<=[^\W\d_][-\u2010\u2011\u2012\u2013\u2014\u2015\u2212])[^\S\n]+(?=\S)",
         "",
         t,
-    )  # word-hyphen then a break or space: "Name-\nAcme" = "Name- Acme" = "Name-Acme"
+    )
     return re.sub(r"\s+", " ", t.translate(_GLYPHS).translate(_LIGATURES).translate(_INVISIBLE)).strip()
 
 
@@ -442,9 +413,6 @@ def normalize(s: object) -> str:
 # ---------------------------------------------------------------------------
 
 
-# Decorative emoji in the Basic Multilingual Plane (Unicode Emoji=Yes), scored the same with or without the emoji
-# selector U+FE0F. Meaningful marks are not in it and always count: (c) (r) TM !! ?!, letters (i), arrows, check
-# marks, gender signs, stars, and the keycap bases # * 0-9.
 _DECOR_BMP = (
     "\u231a\u231b\u2328\u23cf\u23e9-\u23f3\u23f8-\u23fa\u25aa\u25ab\u25fb-\u25fe\u2600-\u2604\u260e\u2614\u2615"
     "\u2618\u261d\u2620\u2622\u2623\u2626\u262a\u262e\u262f\u2638-\u263a\u2648-\u2653\u265f\u2660\u2663\u2665"
@@ -454,19 +422,17 @@ _DECOR_BMP = (
     "\u2753-\u2755\u2757\u2763\u2764\u27b0\u27bf\u2b1b\u2b1c\u2b50\u2b55"
 )
 _ICONS = re.compile(
-    "(?<=[\U0001f000-\U0001faff])\u200d?[\u2640\u2642\u27a1]\ufe0f?|"  # gender / direction part of a joined emoji (🏃‍♀️)
+    "(?<=[\U0001f000-\U0001faff])\u200d?[\u2640\u2642\u27a1]\ufe0f?|"
     "[\U000e0020-\U000e007f\U0001f000-\U0001f7ff\U0001f900-\U0001faff\ue000-\uf8ff\ufe0e\ufe0f\u200d\u20e3\u2706\u2709\u260f\u2302\u2316\u26b2"
     + _DECOR_BMP
     + "]"
-)  # emoji (SMP pictographs and decorative BMP emoji, with or without the selector), icon-font glyphs (private use) and
-#    contact pictographs: decoration. Meaningful marks (arrows, check marks, stars, (c) (r) TM) are kept.
+)
 
 
 def _key(s: object) -> str:
-    """Comparison key (only letter case, whitespace, dash variants and decorative icons are ignored):
-    icons removed, all whitespace removed, case folded. Spelling, punctuation and format otherwise count."""
+    """Comparison key: normalized, icons and whitespace removed, case folded."""
     t = normalize(s)
-    if _PUA.search(t):  # garbled private-use text is compared as it is, not reduced to an empty key
+    if _PUA.search(t):
         return re.sub(r"\s+", "", t).casefold()
     return re.sub(r"\s+", "", _ICONS.sub("", t)).casefold()
 
@@ -477,7 +443,6 @@ def _str_match(a: object, b: object) -> float:
 
 
 def _prf(c: int, e: int, p: int) -> tuple[float, float, float]:
-    # a one-sided section (only the label or only the output has units) scores 0 on the missing side
     pr = c / p if p > 0 else 0.0
     rc = c / e if e > 0 else 0.0
     return pr, rc, (2 * pr * rc / (pr + rc)) if pr + rc > 0 else 0.0
@@ -501,7 +466,7 @@ def _bullets(ent: dict) -> list[str]:
         if not isinstance(d, list):
             continue
         for x in d:
-            if isinstance(x, dict) and "items" in x:  # a description group {sectionTitle, items}: its lines count
+            if isinstance(x, dict) and "items" in x:
                 lines = x.get("items")
                 lines = lines if isinstance(lines, list) else [lines]
                 out += [str(y).strip() for y in lines if not _text_blank(y)]
@@ -530,17 +495,17 @@ def _coerce_int(v: object) -> object:
 def _field_passes(field: str, gv: object, pv: object) -> bool:
     """Check if a single field passes its type-appropriate matching rule."""
     if isinstance(gv, bool) or isinstance(pv, bool):
-        gv = False if gv is None else gv  # null ≡ false for boolean fields (not-stated ≡ not-true)
+        gv = False if gv is None else gv
         pv = False if pv is None else pv
         return isinstance(gv, bool) and isinstance(pv, bool) and gv == pv
-    if isinstance(gv, (int, float)) or isinstance(pv, (int, float)):  # bools handled above
+    if isinstance(gv, (int, float)) or isinstance(pv, (int, float)):
         gv, pv = _coerce_int(gv), _coerce_int(pv)
         return isinstance(gv, (int, float)) and isinstance(pv, (int, float)) and gv == pv
     if isinstance(gv, dict) or isinstance(pv, dict):
         if not (isinstance(gv, dict) and isinstance(pv, dict)):
             return False
         keys = set(gv) | set(pv)
-        return all(_field_passes(k, gv.get(k), pv.get(k)) for k in keys)  # sub-fields by their own name (href, label)
+        return all(_field_passes(k, gv.get(k), pv.get(k)) for k in keys)
     gs = str(gv if gv is not None else "")
     ps = str(pv if pv is not None else "")
     return _str_match(gs, ps) == 1.0
@@ -561,7 +526,7 @@ def _identity_pass_rate(
         if _empty(gv) and _empty(pv):
             continue
         if f in _ID_DATES and (_empty(gv) or _empty(pv)):
-            continue  # a year on one side only does not contradict the pairing; it is scored as an ordinary field
+            continue
         id_total += 1
         if not _empty(gv) and not _empty(pv) and _field_passes(f, gv, pv):
             id_pass += 1
@@ -576,21 +541,19 @@ def _direct_match(
     section_name: str,
     gate: float,
 ) -> tuple[list[tuple[int, int]], list[int], list[int]]:
-    """Identity matching. Among pairs whose identity pass rate reaches the gate, an optimal one-to-one
-    assignment (Hungarian) maximizes the correct units (the identity rate only breaks ties), so list order
-    never decides which of two equal identities pairs with which, and a lower gate never lowers a score.
+    """Match entities by identity fields with a one-to-one Hungarian assignment.
 
     Returns ``(matched, missed_gt, spurious_pred)``.
     """
     sf = SECTION_SCHEMA_FIELDS.get(section_name, [])
     n, m = len(gi), len(pi)
-    cost = np.zeros((n, m))  # a pair below the gate costs 0 and is never kept
+    cost = np.zeros((n, m))
     for a, g_ent in enumerate(gi):
         for b, p_ent in enumerate(pi):
             rate, _ = _identity_pass_rate(g_ent, p_ent, section_name)
             if rate >= gate:
                 c, _, _ = _score_record(g_ent, p_ent, sf, NESTED_FIELDS.get(section_name))
-                cost[a][b] = -(c + 1e-6 * (1 + rate))  # expected / predicted units do not depend on the pairing
+                cost[a][b] = -(c + 1e-6 * (1 + rate))
     matched: list[tuple[int, int]] = []
     if n and m:
         rows, cols = linear_sum_assignment(cost)
@@ -615,7 +578,7 @@ _BOOL_FIELDS = frozenset(
 
 
 def _nested_entries(ent: dict, key: str) -> list:
-    """The non-blank entries of a nested list (positions, custom items); a single object counts as one entry."""
+    """Non-blank entries of a nested list."""
     v = ent.get(key)
     if isinstance(v, dict):
         v = [v]
@@ -623,8 +586,7 @@ def _nested_entries(ent: dict, key: str) -> list:
 
 
 def _score_nested(gl: list, pl: list, fields: Sequence[str]) -> tuple[int, int, int]:
-    """Score two nested lists: an optimal one-to-one pairing (Hungarian) of entries that share a matching
-    non-flag field, each pair scored field by field; unpaired entries count as missed / spurious units."""
+    """Score two nested lists with a one-to-one pairing of entries."""
     gd = [x for x in gl if isinstance(x, dict)]
     pd_ = [x for x in pl if isinstance(x, dict)]
     gbad = Counter(_key(x) for x in gl if not isinstance(x, dict))
@@ -632,7 +594,7 @@ def _score_nested(gl: list, pl: list, fields: Sequence[str]) -> tuple[int, int, 
     both = sum((gbad & pbad).values())
     c, e, q = both, sum(gbad.values()), sum(pbad.values())
 
-    def _anchored(g: dict, p: dict) -> bool:  # an equal flag alone does not pair two entries
+    def _anchored(g: dict, p: dict) -> bool:
         return (
             any(
                 f not in _BOOL_FIELDS
@@ -668,7 +630,7 @@ def _score_record(
     fields: Sequence[str],
     nested: tuple[str, Sequence[str]] | None = None,
 ) -> tuple[int, int, int]:
-    """Per-field scoring of a matched entity pair, its nested list included.  Returns ``(c, e, p)``."""
+    """Per-field scoring of a matched entity pair. Returns ``(c, e, p)``."""
     c = e = q = 0
     for f in fields:
         gv, pv = g.get(f), p.get(f)
@@ -701,7 +663,7 @@ def _score_record(
 
 
 def _cnt(ent: dict, sf: Sequence[str], nested: tuple[str, Sequence[str]] | None = None) -> int:
-    """Count the scored units of an unmatched entity: non-empty fields, bullet lines and nested entries."""
+    """Count the scored units of an unmatched entity."""
     n = sum(1 for f in sf if not _empty(ent.get(f))) + len(_bullets(ent))
     if nested:
         key, nf = nested
@@ -742,7 +704,7 @@ def _score_resume_strict(
     sec_results: dict[str, dict] = {}
     if not isinstance(gt, dict):
         gt = {}
-    if not isinstance(pred, dict):  # malformed output: scored as an empty prediction
+    if not isinstance(pred, dict):
         pred = {}
 
     for spec in sections:
@@ -755,7 +717,7 @@ def _score_resume_strict(
                 g = {}
             if not isinstance(p, dict):
                 p = {}
-            if name == "references":  # status null (not mentioned) is no content: it adds no scored unit
+            if name == "references":
                 g = {} if g.get("status") is None else g
                 p = {} if p.get("status") is None else p
             fields = list(spec.key_fields)
@@ -779,7 +741,7 @@ def _score_resume_strict(
             for f in fields:
                 gv, pv = g.get(f), p.get(f)
                 if f in _BOOL_FIELDS and (isinstance(gv, bool) or isinstance(pv, bool)):
-                    gv = False if gv is None else gv  # null ≡ false for flags
+                    gv = False if gv is None else gv
                     pv = False if pv is None else pv
                 ge, pe = _empty(gv), _empty(pv)
                 if ge and pe:
@@ -798,7 +760,6 @@ def _score_resume_strict(
                 gs_list.extend(_skill_list(x))
             for x in _unwrap_items(pred.get(name, [])):
                 ps_list.extend(_skill_list(x))
-            # a skill that is not text is one unit on either side
             gnon = [_key(x) for x in gs_list if not isinstance(x, str) and not _blank(x)]
             pnon = [_key(x) for x in ps_list if not isinstance(x, str) and not _blank(x)]
             gs_list = list(
@@ -811,7 +772,6 @@ def _score_resume_strict(
                     if isinstance(s, str) and not _text_blank(s)
                 }.values()
             )
-            # a category that is not an object is one unit on either side, as in the entity sections
             gbad = [
                 _key(x) for x in _unwrap_items(gt.get(name, [])) if not isinstance(x, dict) and not _blank(x)
             ] + gnon
@@ -834,13 +794,12 @@ def _score_resume_strict(
             gi = [x for x in raw_gi if isinstance(x, dict)]
             raw_pi = [x for x in _unwrap_items(pred.get(name, [])) if not _blank(x)]
             pi = [x for x in raw_pi if isinstance(x, dict)]
-            # an item that is not an object is one unit on either side; equal ones (same key) match
             gbad = [_key(x) for x in raw_gi if not isinstance(x, dict)]
             pbad = [_key(x) for x in raw_pi if not isinstance(x, dict)]
             both = sum((Counter(gbad) & Counter(pbad)).values())
             bad = len(pbad) - both
             gmiss = len(gbad) - both
-            if name == "interests":  # interests split at the skills separators, like skills (schema rule)
+            if name == "interests":
                 gi, pi = _split_named_items(gi), _split_named_items(pi)
                 gk = {_key(x.get("name")) for x in gi if isinstance(x.get("name"), str)}
                 pi = [
@@ -908,7 +867,6 @@ def _score_resume_strict(
     n = len(sec_results)
 
     def mean_fn(k: str) -> float:
-        # precision over the sections the output predicted, recall over the sections the label holds; F1 over all
         rows = [
             s
             for s in sec_results.values()
