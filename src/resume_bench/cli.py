@@ -190,8 +190,8 @@ def grade_file(
 
     raw = Path(predictions_path).read_bytes()
     text = raw.decode("utf-16") if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else raw.decode("utf-8")
-    for line in text.split("\n"):  # only a newline ends a record (JSON strings may hold U+2028 / U+2029)
-        line = line.strip().lstrip("\ufeff").strip()  # a byte-order mark is never JSON (also mid-file)
+    for line in text.split("\n"):
+        line = line.strip().lstrip("\ufeff").strip()
         if not line:
             continue
 
@@ -204,18 +204,15 @@ def grade_file(
             console.print("  [yellow]Skipping a line that is not an object with a text resume_id[/yellow]")
             continue
         rid = record["resume_id"]
-        # a bare record: its sections (and layout) are the prediction, as an `output` object is in `grade`
         sections = {k: v for k, v in record.items() if k in {s.name for s in SECTIONS} | {"layout"}}
-        if record.get("error"):  # a failed run: scored 0 and not graded, as in `grade`
+        if record.get("error"):
             pred = None
         elif (
             record.get("prediction") is not None
             or record.get("output") is not None
             or record.get("raw_output") is not None
         ):
-            # grade-file's own `prediction` when it parses to an object; otherwise the result record,
-            # read exactly as `grade` reads it
-            pred = record.get("prediction")  # an object as is (an empty one is an empty prediction)
+            pred = record.get("prediction")
             if isinstance(pred, str):
                 try:
                     pred = json.loads(pred)
@@ -225,15 +222,15 @@ def grade_file(
                 pred = None
             if pred is None and (record.get("output") is not None or record.get("raw_output") is not None):
                 pred = _parse_output(record)
-        elif sections:  # a bare record: its sections are the prediction
+        elif sections:
             pred = sections
-        else:  # only null wrappers: a failed run
+        else:
             pred = None
         if rid in predictions:
             console.print(f"  [yellow]{rid} appears more than once: the last usable line is graded[/yellow]")
             if pred is None and predictions[rid] is not None:
-                continue  # a later failed line does not replace a usable prediction
-        predictions[rid] = pred  # None: malformed, scored 0 and not counted as graded
+                continue
+        predictions[rid] = pred
 
     if not set(predictions) & set(gt_by_id):
         console.print("[red]No predictions matched any ground truth resume IDs.[/red]")
@@ -243,10 +240,10 @@ def grade_file(
 
     for rid, gt in gt_by_id.items():
         pred = predictions.get(rid)
-        if pred is None:  # missing: scored 0 against the label and kept in the mean, as in `grade`
+        if pred is None:
             console.print(f"  [yellow]Missing or malformed prediction for {rid} (scored 0)[/yellow]")
         result = grade_single_strict(gt, pred if pred is not None else {}, gate=gate)
-        if pred is None:  # a failed run scores 0 even when the label has no scored units, as in `grade`
+        if pred is None:
             for key in ("f1", "precision", "recall", "micro_f1", "micro_precision", "micro_recall"):
                 result[key] = 0.0
         result["resume_id"] = rid
