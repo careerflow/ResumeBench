@@ -177,39 +177,84 @@ def grade_file(
     Each line should be: {"resume_id": "...", "prediction": {...}}
     """
     from resume_bench.dataset.loader import load_split
-    from resume_bench.grading.grader import grade_single_strict
+    from resume_bench.grading.grader import _parse_output, check_label_version, grade_single_strict
+    from resume_bench.schema.sections import SECTIONS
 
     cases = load_split(split)
     gt_by_id = {c.resume_id: c.ground_truth for c in cases}
+    warning = check_label_version(cases)
+    if warning:
+        console.print(f"[yellow]Warning: {warning}[/yellow]")
 
     predictions = {}
 
-    with open(predictions_path) as f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
+    raw = Path(predictions_path).read_bytes()
+    text = raw.decode("utf-16") if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else raw.decode("utf-8")
+    for line in text.split("\n"):  # only a newline ends a record (JSON strings may hold U+2028 / U+2029)
+        line = line.strip().lstrip("\ufeff").strip()  # a byte-order mark is never JSON (also mid-file)
+        if not line:
+            continue
 
+        try:
             record = json.loads(line)
-            rid = record["resume_id"]
-            pred = record.get("prediction") or record.get("output")
-            if pred is None:
-                pred = {k: v for k, v in record.items() if k != "resume_id"}
-            predictions[rid] = pred
+        except ValueError:
+            console.print("  [yellow]Skipping a line that is not JSON[/yellow]")
+            continue
+        if not isinstance(record, dict) or not isinstance(record.get("resume_id"), str):
+            console.print("  [yellow]Skipping a line that is not an object with a text resume_id[/yellow]")
+            continue
+        rid = record["resume_id"]
+        # a bare record: its sections (and layout) are the prediction, as an `output` object is in `grade`
+        sections = {k: v for k, v in record.items() if k in {s.name for s in SECTIONS} | {"layout"}}
+        if record.get("error"):  # a failed run: scored 0 and not graded, as in `grade`
+            pred = None
+        elif (
+            record.get("prediction") is not None
+            or record.get("output") is not None
+            or record.get("raw_output") is not None
+        ):
+            # grade-file's own `prediction` when it parses to an object; otherwise the result record,
+            # read exactly as `grade` reads it
+            pred = record.get("prediction")  # an object as is (an empty one is an empty prediction)
+            if isinstance(pred, str):
+                try:
+                    pred = json.loads(pred)
+                except ValueError:
+                    pred = None
+            if not isinstance(pred, dict):
+                pred = None
+            if pred is None and (record.get("output") is not None or record.get("raw_output") is not None):
+                pred = _parse_output(record)
+        elif sections:  # a bare record: its sections are the prediction
+            pred = sections
+        else:  # only null wrappers: a failed run
+            pred = None
+        if rid in predictions:
+            console.print(f"  [yellow]{rid} appears more than once: the last usable line is graded[/yellow]")
+            if pred is None and predictions[rid] is not None:
+                continue  # a later failed line does not replace a usable prediction
+        predictions[rid] = pred  # None: malformed, scored 0 and not counted as graded
+
+    if not set(predictions) & set(gt_by_id):
+        console.print("[red]No predictions matched any ground truth resume IDs.[/red]")
+        return
 
     results: list[dict] = []
 
     for rid, gt in gt_by_id.items():
         pred = predictions.get(rid)
-        if pred is None:
-            console.print(f"  [yellow]Missing prediction for {rid}[/yellow]")
-            continue
-        result = grade_single_strict(gt, pred, gate=gate)
+        if pred is None:  # missing: scored 0 against the label and kept in the mean, as in `grade`
+            console.print(f"  [yellow]Missing or malformed prediction for {rid} (scored 0)[/yellow]")
+        result = grade_single_strict(gt, pred if pred is not None else {}, gate=gate)
+        if pred is None:  # a failed run scores 0 even when the label has no scored units, as in `grade`
+            for key in ("f1", "precision", "recall", "micro_f1", "micro_precision", "micro_recall"):
+                result[key] = 0.0
         result["resume_id"] = rid
+        result["completed"] = pred is not None
         results.append(result)
 
     if not results:
-        console.print("[red]No predictions matched any ground truth resume IDs.[/red]")
+        console.print("[red]No ground truth resumes in this split.[/red]")
         return
 
     resume_f1s = [r["f1"] for r in results]
@@ -227,7 +272,7 @@ def grade_file(
     table.add_row("Units Correct", str(total_correct))
     table.add_row("Units Expected", str(total_expected))
     table.add_row("Units Predicted", str(total_predicted))
-    table.add_row("Resumes Graded", f"{len(results)} / {len(gt_by_id)}")
+    table.add_row("Resumes Graded", f"{sum(1 for r in results if r['completed'])} / {len(gt_by_id)} (missing score 0)")
 
     console.print(table)
 

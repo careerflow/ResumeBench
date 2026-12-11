@@ -58,10 +58,10 @@ class TestScoringSmoke:
     def test_partial_basics(self):
         """Missing fields in basics lower the score but don't crash."""
         gt = _make_resume(
-            basics={"fname": "Alice", "lname": "Smith", "email": "a@b.com", "phone": "555-1234"},
+            basics={"fullName": "Alice Smith", "email": "a@b.com", "phone": "555-1234"},
         )
         pred = _make_resume(
-            basics={"fname": "Alice", "lname": "Smith"},
+            basics={"fullName": "Alice Smith"},
         )
         result = score_resume_strict(gt, pred, SECTIONS, gate=1.0)
         assert 0.0 < result["f1"] < 1.0

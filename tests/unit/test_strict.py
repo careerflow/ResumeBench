@@ -6,6 +6,7 @@ from resume_bench.grading.strict import (
     _direct_match,
     _field_passes,
     _identity_pass_rate,
+    _score_record,
     normalize,
     score_resume_strict,
 )
@@ -33,8 +34,8 @@ class TestNormalize:
     def test_folds_quotes(self):
         assert normalize("“Hello”") == '"Hello"'
 
-    def test_drops_soft_hyphens(self):
-        assert normalize("re­sume") == "resume"
+    def test_soft_hyphens_become_hyphens(self):
+        assert normalize("re­sume") == "re-sume"
 
     def test_none_returns_empty(self):
         assert normalize(None) == ""
@@ -52,6 +53,15 @@ class TestFieldPasses:
     def test_bool_mismatch(self):
         assert _field_passes("inProgress", True, False) is False
 
+    def test_bool_null_eq_false(self):
+        assert _field_passes("currentlyWorkHere", None, False) is True
+
+    def test_bool_null_ne_true(self):
+        assert _field_passes("currentlyWorkHere", None, True) is False
+
+    def test_bool_both_null(self):
+        assert _field_passes("currentlyWorkHere", None, None) is True
+
     def test_int_match(self):
         assert _field_passes("startYear", 2020, 2020) is True
 
@@ -64,14 +74,14 @@ class TestFieldPasses:
     def test_location_case_insensitive(self):
         assert _field_passes("city", "New York", "new york") is True
 
-    def test_entity_name_case_sensitive(self):
-        assert _field_passes("company", "Google", "google") is False
+    def test_entity_name_case_insensitive(self):
+        assert _field_passes("company", "Google", "google") is True
 
     def test_entity_name_matches_exactly(self):
         assert _field_passes("company", "Google", "Google") is True
 
-    def test_section_title_colon_stripped(self):
-        assert _field_passes("sectionTitle", "EDUCATION", "EDUCATION:") is True
+    def test_section_title_colon_not_stripped(self):
+        assert _field_passes("sectionTitle", "EDUCATION", "EDUCATION:") is False
 
     def test_section_title_both_colons(self):
         assert _field_passes("sectionTitle", "EDUCATION:", "EDUCATION:") is True
@@ -90,22 +100,22 @@ class TestFieldPasses:
 
 class TestIdentityPassRate:
     def test_all_match(self):
-        g = {"company": "Google", "position": "SWE", "startYear": 2020, "endYear": 2023}
-        p = {"company": "Google", "position": "SWE", "startYear": 2020, "endYear": 2023}
-        rate, _total = _identity_pass_rate(g, p, "experience")
+        g = {"organization": "Google", "position": "SWE", "startYear": 2020, "endYear": 2023}
+        p = {"organization": "Google", "position": "SWE", "startYear": 2020, "endYear": 2023}
+        rate, _total = _identity_pass_rate(g, p, "volunteering")
         assert rate == 1.0
 
     def test_one_mismatch(self):
-        g = {"company": "Google", "position": "SWE", "startYear": 2020}
-        p = {"company": "Meta", "position": "SWE", "startYear": 2020}
-        rate, total = _identity_pass_rate(g, p, "experience")
+        g = {"organization": "Google", "position": "SWE", "startYear": 2020}
+        p = {"organization": "Meta", "position": "SWE", "startYear": 2020}
+        rate, total = _identity_pass_rate(g, p, "volunteering")
         assert rate < 1.0
         assert total == 3
 
     def test_both_empty_skipped(self):
-        g = {"company": "Google"}
-        p = {"company": "Google"}
-        rate, total = _identity_pass_rate(g, p, "experience")
+        g = {"organization": "Google"}
+        p = {"organization": "Google"}
+        rate, total = _identity_pass_rate(g, p, "volunteering")
         assert rate == 1.0
         assert total == 1
 
@@ -117,37 +127,37 @@ class TestIdentityPassRate:
 
 class TestDirectMatch:
     def test_exact_match(self):
-        gi = [{"company": "Google", "position": "SWE", "startYear": 2020}]
-        pi = [{"company": "Google", "position": "SWE", "startYear": 2020}]
-        matched, missed, spurious = _direct_match(gi, pi, "experience", 1.0)
+        gi = [{"organization": "Google", "position": "SWE", "startYear": 2020}]
+        pi = [{"organization": "Google", "position": "SWE", "startYear": 2020}]
+        matched, missed, spurious = _direct_match(gi, pi, "volunteering", 1.0)
         assert matched == [(0, 0)]
         assert missed == []
         assert spurious == []
 
     def test_no_match_at_gate_1(self):
-        gi = [{"company": "Google", "position": "SWE", "startYear": 2020}]
-        pi = [{"company": "Meta", "position": "SWE", "startYear": 2020}]
-        matched, missed, spurious = _direct_match(gi, pi, "experience", 1.0)
+        gi = [{"organization": "Google", "position": "SWE", "startYear": 2020}]
+        pi = [{"organization": "Meta", "position": "SWE", "startYear": 2020}]
+        matched, missed, spurious = _direct_match(gi, pi, "volunteering", 1.0)
         assert matched == []
         assert missed == [0]
         assert spurious == [0]
 
     def test_partial_match_at_lower_gate(self):
-        gi = [{"company": "Google", "position": "SWE", "startYear": 2020}]
-        pi = [{"company": "Meta", "position": "SWE", "startYear": 2020}]
-        matched, _, _ = _direct_match(gi, pi, "experience", 0.5)
+        gi = [{"organization": "Google", "position": "SWE", "startYear": 2020}]
+        pi = [{"organization": "Meta", "position": "SWE", "startYear": 2020}]
+        matched, _, _ = _direct_match(gi, pi, "volunteering", 0.5)
         assert len(matched) == 1
 
     def test_multiple_entities(self):
         gi = [
-            {"company": "Google", "position": "SWE", "startYear": 2020},
-            {"company": "Meta", "position": "PM", "startYear": 2021},
+            {"organization": "Google", "position": "SWE", "startYear": 2020},
+            {"organization": "Meta", "position": "PM", "startYear": 2021},
         ]
         pi = [
-            {"company": "Meta", "position": "PM", "startYear": 2021},
-            {"company": "Google", "position": "SWE", "startYear": 2020},
+            {"organization": "Meta", "position": "PM", "startYear": 2021},
+            {"organization": "Google", "position": "SWE", "startYear": 2020},
         ]
-        matched, missed, spurious = _direct_match(gi, pi, "experience", 1.0)
+        matched, missed, spurious = _direct_match(gi, pi, "volunteering", 1.0)
         assert len(matched) == 2
         assert missed == []
         assert spurious == []
@@ -214,49 +224,59 @@ class TestStrictEntityList:
         return (SectionSpec("experience", SectionKind.ENTITY_LIST, ("company", "position"), score_description=True),)
 
     def test_perfect_entity(self):
-        gt = {"experience": [{"company": "Google", "position": "SWE"}]}
-        pred = {"experience": [{"company": "Google", "position": "SWE"}]}
+        gt = {"experience": [{"company": "Google", "positions": [{"title": "SWE"}]}]}
+        pred = {"experience": [{"company": "Google", "positions": [{"title": "SWE"}]}]}
         r = score_resume_strict(gt, pred, self._sections())
         assert r["f1"] == 1.0
 
     def test_per_field_partial_credit(self):
         gt = {
-            "experience": [{"company": "Google", "position": "SWE", "startYear": 2020, "description": ["A", "B", "C"]}],
+            "experience": [
+                {
+                    "company": "Google",
+                    "positions": [{"title": "SWE", "startYear": 2020}],
+                    "description": ["A", "B", "C"],
+                }
+            ],
         }
         pred = {
             "experience": [
-                {"company": "Google", "position": "SWE", "startYear": 2020, "description": ["A", "WRONG", "C"]}
+                {
+                    "company": "Google",
+                    "positions": [{"title": "SWE", "startYear": 2020}],
+                    "description": ["A", "WRONG", "C"],
+                }
             ],
         }
         r = score_resume_strict(gt, pred, self._sections())
         sec = r["sections"]["experience"]
-        assert sec["correct"] == 5  # company + position + startYear + A + C
+        assert sec["correct"] == 5  # company + title + startYear + A + C
         assert sec["expected"] == 6
 
     def test_identity_mismatch_gives_zero(self):
-        gt = {"experience": [{"company": "Google", "position": "SWE", "startYear": 2020}]}
-        pred = {"experience": [{"company": "Meta", "position": "PM", "startYear": 2021}]}
+        gt = {"experience": [{"company": "Google", "positions": [{"title": "SWE", "startYear": 2020}]}]}
+        pred = {"experience": [{"company": "Meta", "positions": [{"title": "PM", "startYear": 2021}]}]}
         r = score_resume_strict(gt, pred, self._sections(), gate=1.0)
         assert r["sections"]["experience"]["correct"] == 0
 
     def test_missed_entity(self):
         gt = {
             "experience": [
-                {"company": "Google", "position": "SWE"},
-                {"company": "Meta", "position": "PM"},
+                {"company": "Google", "positions": [{"title": "SWE"}]},
+                {"company": "Meta", "positions": [{"title": "PM"}]},
             ]
         }
-        pred = {"experience": [{"company": "Google", "position": "SWE"}]}
+        pred = {"experience": [{"company": "Google", "positions": [{"title": "SWE"}]}]}
         r = score_resume_strict(gt, pred, self._sections())
         sec = r["sections"]["experience"]
         assert sec["expected"] > sec["predicted"]
 
     def test_spurious_entity(self):
-        gt = {"experience": [{"company": "Google", "position": "SWE"}]}
+        gt = {"experience": [{"company": "Google", "positions": [{"title": "SWE"}]}]}
         pred = {
             "experience": [
-                {"company": "Google", "position": "SWE"},
-                {"company": "Fake", "position": "PM"},
+                {"company": "Google", "positions": [{"title": "SWE"}]},
+                {"company": "Fake", "positions": [{"title": "PM"}]},
             ]
         }
         r = score_resume_strict(gt, pred, self._sections())
@@ -270,14 +290,14 @@ class TestStrictEntityList:
     def test_experience_order_independent(self):
         gt = {
             "experience": [
-                {"company": "Google", "position": "SWE"},
-                {"company": "Meta", "position": "PM"},
+                {"company": "Google", "positions": [{"title": "SWE"}]},
+                {"company": "Meta", "positions": [{"title": "PM"}]},
             ]
         }
         pred = {
             "experience": [
-                {"company": "Meta", "position": "PM"},
-                {"company": "Google", "position": "SWE"},
+                {"company": "Meta", "positions": [{"title": "PM"}]},
+                {"company": "Google", "positions": [{"title": "SWE"}]},
             ]
         }
         r = score_resume_strict(gt, pred, self._sections())
@@ -410,15 +430,15 @@ class TestStrictSectionAveraging:
 # ---------------------------------------------------------------------------
 
 
-class TestStrictCaseSensitive:
+class TestStrictCaseInsensitive:
     def _sections(self):
         return (SectionSpec("basics", SectionKind.SINGLETON, ("fname", "lname", "email")),)
 
-    def test_case_mismatch_penalized(self):
+    def test_case_mismatch_not_penalized(self):
         gt = {"basics": {"fname": "John", "lname": "Doe"}}
         pred = {"basics": {"fname": "john", "lname": "doe"}}
         r = score_resume_strict(gt, pred, self._sections())
-        assert r["f1"] < 1.0
+        assert r["f1"] == 1.0
 
 
 # ---------------------------------------------------------------------------
@@ -431,8 +451,8 @@ class TestStrictGate:
         return (SectionSpec("experience", SectionKind.ENTITY_LIST, ("company", "position"), score_description=True),)
 
     def test_gate_zero_matches_everything(self):
-        gt = {"experience": [{"company": "Google", "position": "SWE"}]}
-        pred = {"experience": [{"company": "Wrong", "position": "Wrong"}]}
+        gt = {"experience": [{"company": "Google", "positions": [{"title": "SWE"}]}]}
+        pred = {"experience": [{"company": "Wrong", "positions": [{"title": "Wrong"}]}]}
         r = score_resume_strict(gt, pred, self._sections(), gate=0.0)
         assert r["sections"]["experience"]["correct"] == 0
         assert r["sections"]["experience"]["expected"] == 2
@@ -457,14 +477,14 @@ class TestGradeSingleStrict:
         assert result["f1"] == 1.0
         assert "sections" in result
 
-    def test_case_mismatch_penalized(self):
+    def test_case_mismatch_not_penalized(self):
         from resume_bench.grading.grader import grade_single_strict
 
-        gt = {"basics": {"fname": "John", "lname": "Doe"}}
-        pred = {"basics": {"fname": "john", "lname": "doe"}}
+        gt = {"basics": {"fullName": "John Doe"}}
+        pred = {"basics": {"fullName": "john doe"}}
 
         r = grade_single_strict(gt, pred)
-        assert r["f1"] < 1.0
+        assert r["f1"] == 1.0
 
 
 # ---------------------------------------------------------------------------
@@ -496,6 +516,43 @@ class TestLigatureFolding:
 
     def test_ffi_ligature(self):
         assert normalize("oﬃce") == normalize("office")
+
+
+# ---------------------------------------------------------------------------
+# _score_record — boolean null coercion
+# ---------------------------------------------------------------------------
+
+
+class TestScoreRecordBoolNull:
+    """Verify null boolean fields are coerced to false in _score_record,
+    not just in _field_passes: a null label value with a false prediction
+    scores (c=1, e=1, p=1), not (c=0, e=0, p=1)."""
+
+    def test_null_gt_false_pred_scores_correct(self):
+        g = {"company": "Google", "position": "SWE", "currentlyWorkHere": None}
+        p = {"company": "Google", "position": "SWE", "currentlyWorkHere": False}
+        c, e, q = _score_record(g, p, ["company", "position", "currentlyWorkHere"])
+        assert c == 3 and e == 3 and q == 3, f"Expected (3,3,3) got ({c},{e},{q})"
+
+    def test_null_gt_true_pred_one_mismatch(self):
+        g = {"company": "Google", "currentlyWorkHere": None}
+        p = {"company": "Google", "currentlyWorkHere": True}
+        c, e, q = _score_record(g, p, ["company", "currentlyWorkHere"])
+        assert c == 1 and e == 2 and q == 2, f"Expected (1,2,2) got ({c},{e},{q})"
+
+    def test_both_null_bools_skip(self):
+        """Both null → neither is bool → no coercion → field skipped."""
+        g = {"company": "Google", "currentlyWorkHere": None}
+        p = {"company": "Google", "currentlyWorkHere": None}
+        c, e, q = _score_record(g, p, ["company", "currentlyWorkHere"])
+        assert c == 1 and e == 1 and q == 1, f"Expected (1,1,1) got ({c},{e},{q})"
+
+    def test_non_bool_null_still_empty(self):
+        """null on a non-boolean field is still treated as empty."""
+        g = {"company": "Google", "city": None}
+        p = {"company": "Google", "city": "NYC"}
+        _c, e, q = _score_record(g, p, ["company", "city"])
+        assert e == 1 and q == 2, f"city=null should not count as expected, got e={e} q={q}"
 
 
 # ---------------------------------------------------------------------------
