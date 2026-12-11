@@ -1,28 +1,32 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "resume",
-  "x-benchmark-version": "1.0",
+  "x-benchmark-version": "2.0",
   "type": "object",
   "properties": {
     "basics": {
       "type": "object",
-      "description": "Basic personal and contact information",
+      "description": "Basic personal and contact information. The candidate's own email, phone and address go only here (their LinkedIn in linkedinUrl, other profile links in profiles), also when printed inside a section; a referee's details stay with the referee. Contact details printed only in a running footer are read once.",
       "properties": {
         "prefix": {
           "type": ["string", "null"],
-          "description": "Name prefix or honorific (e.g. 'Dr.', 'Mr.', 'Ms.', 'Prof.'). Null if no prefix is present."
+          "description": "Name prefix or honorific (e.g. 'Dr.', 'Mr.', 'Ms.', 'Prof.'). Null if no prefix is present. A military rank printed before the name ('SGM (RET.)') is a prefix."
+        },
+        "fullName": {
+          "type": ["string", "null"],
+          "description": "The person's full name exactly as printed in the resume header, every part in printed order: middle names, initials, nicknames or preferred names, and the name in a second script when it is printed with it (e.g. 'ZHOU Lan (Ada)', '김민준 Kim Min-jun', 'John Michael Smith'). Leave out the prefix (Dr., Mr.) and suffixes or post-nominals (Jr., PhD, CPA); those go in prefix and suffix. Copy verbatim; null if no name is printed."
         },
         "fname": {
           "type": ["string", "null"],
-          "description": "First name of the person, including any middle names or initials. Split the full name into first and last — everything before the final surname token is the first name. For 'John Michael Smith', fname is 'John Michael'. For 'ALASTAIR K BIDWELL', fname is 'ALASTAIR K'. For 'Jean Marie Schiraldi', fname is 'Jean Marie'. If only one name token exists, put it in fname and leave lname null."
+          "description": "The first given name only (e.g. 'Mary' from 'Mary Ann Lee', 'Lan' from 'ZHOU Lan (Ada)', 'Ren' from 'OKADA, Ren'). Middle names, initials and nicknames are not part of it; they appear only in fullName. With two scripts, the Latin-script given name. If only one name token exists, put it in fname and leave lname null. In Vietnamese order (surname, middle name, given name: 'PHAM Quoc Trung'), fname is the last part ('Trung')."
         },
         "lname": {
           "type": ["string", "null"],
-          "description": "Last name (surname) of the person. The final surname token from the full name. Do not include middle names or initials. For 'John Michael Smith', lname is 'Smith'. For 'ALASTAIR K BIDWELL', lname is 'BIDWELL'. For 'Jean Marie Schiraldi', lname is 'Schiraldi'. For compound surnames like 'Van der Berg' or 'De la Cruz', treat the full compound as lname."
+          "description": "Last name (surname) of the person, wherever it is printed in the name (last, or first as in 'ZHOU Lan (Ada)'). Do not include middle names or initials. For 'John Michael Smith', lname is 'Smith'. For 'ALASTAIR K BIDWELL', lname is 'BIDWELL'. For compound surnames like 'Van der Berg' or 'De la Cruz', treat the full compound as lname. When the name is printed in two scripts, use the Latin-script surname."
         },
         "suffix": {
           "type": ["string", "null"],
-          "description": "Name suffix or post-nominal (e.g. 'Jr.', 'III', 'MD', 'PhD', 'P.Eng.', 'CPA'). Null if no suffix is present."
+          "description": "Name suffix or post-nominal (e.g. 'Jr.', 'III', 'MD', 'PhD', 'P.Eng.', 'CPA'). Null if no suffix is present. Also a degree or credential printed alone on the line right under the name ('(M.Sc. Physics)')."
         },
         "email": {
           "type": ["string", "null"],
@@ -30,19 +34,19 @@
         },
         "phone": {
           "type": ["string", "null"],
-          "description": "Phone number exactly as written in the resume, including country code if present"
+          "description": "Phone number exactly as printed, including country code, brackets, dashes, dots and the printed spacing (e.g. '+61 2 5550 1234', '(312) 555-0147'). Do not reformat (spacing is not scored). Several numbers printed together are copied together as printed."
         },
         "city": {
           "type": ["string", "null"],
-          "description": "City from the person's location (e.g. 'New York' from 'New York, NY, USA'). Extract only the city name, not state or country."
+          "description": "City of the person's location, as printed; null if not printed, never inferred. A city-state printed alone ('Singapore') is both the city and the country; with a district before it ('Bishan, Singapore') the district is the city. With a ward, district or locality before the city ('Hillside, Ashby', 'Kita-ku, Ashby'), city is the city ('Ashby'). Several printed cities are joined with ', ' in printed order ('London, UK / Dubai, UAE' -> 'London, Dubai')."
         },
         "state": {
           "type": ["string", "null"],
-          "description": "State, province, or region from the person's location (e.g. 'NY' from 'New York, NY, USA'). Extract only the state/province, not city or country."
+          "description": "State, province or region of the person's location, as printed; null if not printed, never inferred. England, Scotland, Wales and Northern Ireland printed after a city are the state. Several printed states are joined with ', ' in printed order ('Austin, TX & Denver, CO' -> 'TX, CO')."
         },
         "country": {
           "type": ["string", "null"],
-          "description": "Country from the person's location (e.g. 'USA' from 'New York, NY, USA'). Extract only the country name."
+          "description": "Country printed in the person's own address or location line. Country as printed for this entry, character for character ('USA' stays 'USA', 'U.K.' stays 'U.K.'); several printed countries are joined with ', ' in printed order. Never inferred or renamed: null when the entry prints no country, even if the city or state makes it obvious. A city-state printed alone ('Singapore') is both the city and the country."
         },
         "hasPersonalPhoto": {
           "type": ["boolean", "null"],
@@ -50,23 +54,23 @@
         },
         "linkedinUrl": {
           "type": ["string", "null"],
-          "description": "LinkedIn profile URL, if present in the resume."
+          "description": "LinkedIn profile URL. The URL as printed; only when the link is printed as a word or icon ('LinkedIn'), the URL it links to. Null if none. A partial handle printed without its site ('/in/name', '/name') counts as a link word."
         },
         "targetJobTitle": {
           "type": ["string", "null"],
-          "description": "Desired or target job title ONLY if explicitly written as a headline, objective, or target role label at the top of the resume (e.g. 'Seeking: Software Engineer', 'Objective: Data Analyst'). Must be copied VERBATIM from the document. Set to null if no explicit target/desired title is present. Do NOT infer or fabricate from work experience, current job title, or any other section. If in doubt, set to null."
+          "description": "A job title printed in the header (a role word: Engineer, Manager, Counsel) is targetJobTitle even when it runs on the same line as other header text. Copy the whole printed title run verbatim, including any repetition, from where the title starts to where other header content begins. A tagline, slogan or contact details around it are not part of it. If the title spans more than one line, join its lines with one space. A labeled target also goes here ('Seeking: Software Engineer' -> 'Software Engineer', the label left out). A headline with no job title (a slogan, a keyword line, a quote) goes to personalSummary instead; a line of only degrees or credentials is the suffix. Not repeated in personalSummary. Null if no title headline or target is printed; never inferred from jobs."
         },
         "dob": {
           "type": ["string", "null"],
-          "description": "Date of birth as written in the resume. Null if not stated."
+          "description": "Date of birth in ISO format at the precision printed: YYYY-MM-DD when the day is printed, YYYY-MM for month and year, YYYY for a year alone (e.g. '2nd May 1971' -> '1971-05-02', 'May 1971' -> '1971-05'). A date printed with no year, or with day and month that cannot be told apart ('03/04/1990'), is copied as printed. Wherever printed (also inside a personal-details section). Null if not stated. Under a heading joining citizenship with another status ('CITIZENSHIP / VISA STATUS') it stays in that custom section and this field is null."
         },
         "gender": {
           "type": ["string", "null"],
-          "description": "Gender as stated in the resume. Null if not stated."
+          "description": "Gender as stated in the resume, wherever printed (also inside a personal-details section). Null if not stated. Under a heading joining citizenship with another status ('CITIZENSHIP / VISA STATUS') it stays in that custom section and this field is null."
         },
         "nationality": {
           "type": ["string", "null"],
-          "description": "Nationality or citizenship as stated. Null if not stated."
+          "description": "Nationality or citizenship as stated (a line labeled Nationality or Citizenship), wherever printed (also inside a personal-details section). Only a section whose heading joins citizenship with another status ('CITIZENSHIP / VISA STATUS') stays a custom section as printed. Null if not stated, and null under such a joined heading."
         },
         "address": {
           "type": ["string", "null"],
@@ -78,28 +82,29 @@
         },
         "openToRemote": {
           "type": ["boolean", "null"],
-          "description": "true if the candidate indicates openness to remote work. Null if not stated."
+          "description": "true if the candidate indicates openness to remote work. Null if not stated. Derived: a preference printed inside a section stays there as well; a header line that only states the preference sets the flag and is not repeated elsewhere."
         },
         "openToRelocate": {
           "type": ["boolean", "null"],
-          "description": "true if the candidate indicates willingness to relocate. Null if not stated."
+          "description": "true if the candidate indicates willingness to relocate. Null if not stated. Derived: a preference printed inside a section stays there as well; a header line that only states the preference sets the flag and is not repeated elsewhere."
         },
         "openToOnSite": {
           "type": ["boolean", "null"],
-          "description": "true if the candidate indicates openness to on-site work. Null if not stated."
+          "description": "true if the candidate indicates openness to on-site work. Null if not stated. Derived: a preference printed inside a section stays there as well; a header line that only states the preference sets the flag and is not repeated elsewhere."
         },
         "openToHybrid": {
           "type": ["boolean", "null"],
-          "description": "true if the candidate indicates openness to hybrid work. Null if not stated."
+          "description": "true if the candidate indicates openness to hybrid work. Null if not stated. Derived: a preference printed inside a section stays there as well; a header line that only states the preference sets the flag and is not repeated elsewhere."
         },
         "openToTravel": {
           "type": ["boolean", "null"],
-          "description": "true if the candidate indicates willingness to travel. Null if not stated."
+          "description": "true if the candidate indicates willingness to travel. Null if not stated. Derived: a preference printed inside a section stays there as well; a header line that only states the preference sets the flag and is not repeated elsewhere."
         }
       }
     },
     "experience": {
       "type": "object",
+      "description": "Jobs. Heading words: experience, employment, work history, career history ('Professional Experience', 'Prior Employment'). These heading words guide routing but do not decide it alone — the content type confirms (see extraction rules). A line printed between the experience heading and the first job entry, belonging to no job, is not extracted. Other items under a heading that do not fit this section form a custom section with that heading. 'Career' or 'Work' alone names no field. 'Academic Experience' is a custom section and 'Volunteer Experience' is volunteering. 'Project Experience' names two sections: a job here, a project to projects. An unheaded block of jobs, also one set apart below another section, goes here. A career-break entry printed among the jobs ('Family Leave', 'Career break - travel') is an experience item (company null, the break label is the title).",
       "properties": {
         "sectionTitle": {
           "type": ["string", "null"],
@@ -107,80 +112,110 @@
         },
         "items": {
           "type": "array",
-          "description": "Structured roles from experience sections. Only include roles from dedicated work-history sections with employer, title, dates, and responsibilities. Never include roles inferred from narrative summary, profile, or objective sections.",
+          "description": "Entries about jobs or work roles (the parser extracts whatever fields it can; missing fields are null). A new item starts at a new employer entry OR at each position when each position is followed by its own bullets (see flattening rule below). Client entries printed as their own entries under an experience heading are jobs (client as company); clients inside one job stay in its description. 'Title - Employer' on an entry's line with no other employer printed: the part after the dash is the company. A job printed twice (timeline and detail) is one item. FLATTENING RULE — When the resume groups multiple positions under one company and each position is followed by its own bullets, create a SEPARATE experience item for each position (one position per item, same company repeated). The position's bullets go in the item's company-level description[] array. When positions are listed together and the bullets follow as one shared block, even if divided by sub-headings, use one item with all positions in positions[]. Its sub-headings become the bullet groups' sectionTitles and a heading above them is left out; role prose printed once for the grouped positions goes on the first listed position's roleDescription, with its label kept.",
           "items": {
             "type": "object",
             "properties": {
               "company": {
                 "type": ["string", "null"],
-                "description": "Name of employer or company"
+                "description": "Name of the employer as printed, with a client printed on the same line ('Northwind IT – Client: Contoso Bank'). A department or unit printed on its own line under the employer is joined to it with ', ' ('Acme Corp, Finance Division'); an address line goes to location. Places in the name are decided from the page alone: a place set off at the very end of the name's line by a comma, dash or brackets (', Ashby', ' - Ashby', '(Ashby)'), or a 'City, Region' location after the name ('Acme Ltd Ashby, AB'), goes to the location fields and out of the name, unless the entry prints its location separately (then it stays in the name). Any other place stays in the name and is not a location: one joined to the name by a space alone ('Ashby Ambulance Queensland'), one followed by more of the name ('Acme (China) Co., Limited', 'Coders Club Galway chapter', 'Ashby University, Hillside School of Law'), or one in the name's own wording ('University of Ashby', 'Acme Pharma Canada Inc.'). Never guess a location from a name. A note in brackets stays in the name; ranking tags ('(QS Top 100)') are left out. An employer printed once for several titles is repeated in each of their items. A wider region naming a regional business ('Middle East', 'Gulf', 'EMEA', 'APAC') is not a place here: it stays in the name. A person printed with the employer ('Jane Roe (Principal Investigator) - Ashby University') is not part of it; the person line goes to companyDescription or description."
               },
-              "position": {
+              "companyDescription": {
                 "type": ["string", "null"],
-                "description": "Job title or role only, copied exactly from a structured experience entry. Do not take titles from narrative summary/profile/custom sections, and do not append text from compact timelines, adjacent dates, locations, or other fields."
+                "description": "Unbulleted prose describing the company or organization, copied verbatim; several paragraphs are joined with newlines. Keep a label printed on its own line above unbulleted company text (e.g. 'Overview:') at the start of that text, with one space between the label and the text. Join several labelled blocks in printed order with one space instead of newlines. Typically appears before the positions or bullets as an intro paragraph ('CyberCX is a leading cyber firm delivering bespoke defences...', 'DNR is the Washington state agency that manages about 5.6 million acres...'). Also: an environment or tech-stack line ('Environment: Java, AWS'), a key-clients line ('Key Clients: Target, Pfizer'), or any other unbulleted trailing line that describes the company context rather than a specific role. Labeled detail lines that fit no other field ('Project: ...', 'Hours: ...') are kept here with their label words, one per line. Null if the entry has no company-level prose."
               },
-              "startMonth": {
-                "type": ["integer", "null"],
-                "description": "Month the role started as an integer 1-12 (e.g. January = 1, December = 12). Parse from date strings like 'May 2025' -> 5. Null if no start month is stated."
+              "positionsSectionTitle": {
+                "type": ["string", "null"],
+                "description": "The sub-heading label that introduces the positions list, verbatim, with trailing punctuation stripped (e.g. 'Current and Earlier Roles'). Null when there is no explicit label above the positions — just the title on its own line."
               },
-              "startYear": {
-                "type": ["integer", "null"],
-                "description": "Year the role started as a 4-digit integer (e.g. 2025). Parse from date strings. Null if no start year is stated."
-              },
-              "endMonth": {
-                "type": ["integer", "null"],
-                "description": "Month the role ended as an integer 1-12. Null if the role is ongoing or no end month is stated."
-              },
-              "endYear": {
-                "type": ["integer", "null"],
-                "description": "Year the role ended as a 4-digit integer. Null if the role is ongoing or no end year is stated."
-              },
-              "currentlyWorkHere": {
-                "type": ["boolean", "null"],
-                "description": "true if this is the person's current role (end date is 'Present', 'Current', or ongoing). false otherwise."
+              "positions": {
+                "type": "array",
+                "description": "The position(s) held at this employer in this experience item, in document order. For single-position entries (the most common case, including flattened per-position entries), one element. Multiple entries here ONLY when positions are listed together with shared descriptions (no per-position bullets) — see flattening rule on the items array. A slash title on one line ('Manager / Engineer') is one position; a role or client line under a sub-heading inside an entry ('Client Engagements:') stays in the description.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": ["string", "null"],
+                      "description": "Job title or role only, copied exactly from a structured experience entry. Do not take titles from narrative summary/profile/custom sections, and do not append text from compact timelines, adjacent dates, locations, or other fields. The whole printed title, with a descriptor after a dash or bar ('Technical Lead (Workday) — Core HR'); a label or lead-in word before it ('Role:', 'As' in 'As Night Porter') is left out. An employment type inside the title's own brackets stays ('IT Analyst (Contract)'); one set off from the title by a comma, dash or bar ('Full-time, Data Engineer') or printed apart (a separate tag or the date line) is left out. A place printed after the title on its line ('Outreach Lead, Ashby') goes to the location fields. With no employer printed, a title line such as 'Independent Advisor' is the title and company is null. A colon or dash ending the title line that only introduces the lines below is left out."
+                    },
+                    "startMonth": {
+                      "type": ["integer", "null"],
+                      "description": "Month the role started as an integer 1-12 (e.g. January = 1, December = 12). Parse from date strings like 'May 2025' -> 5. Null if no start month is stated. Read a misspelled month as the month meant ('Janary' -> 1). Brackets around a date are ignored ('(2021)'). A year alone, a season or a quarter gives no month (null)."
+                    },
+                    "startYear": {
+                      "type": ["integer", "null"],
+                      "description": "Year the role started as a 4-digit integer (e.g. 2025). Parse from date strings. Null if no start year is stated. A range that prints the year once takes it for both ends ('May - June 2026', 'May 2026 - June' -> same year), except a range that crosses a year end ('Dec - Jan 2026' -> 2025 to 2026). Brackets around a date are ignored ('(2021)'). A two-digit year is the latest such year not in the future (\"'98\" -> 1998, \"'21\" -> 2021); an expected end may be later. A year alone, a season or a quarter sets only the year. The first date of a range ending in a current marker ('2020 - Present') or a date with a continuing marker ('since 2022') is the start. When an entry prints only one date with no range separator, no current marker and no end-date marker, treat it as the start (startYear/startMonth) and leave endYear/endMonth null — unless the resume explicitly marks it as the end ('Finished 2018', 'Completed March 2020', 'Until 2019')."
+                    },
+                    "endMonth": {
+                      "type": ["integer", "null"],
+                      "description": "Month the role ended as an integer 1-12. Null if no end month is printed (an ongoing role with no end date); an expected end date is recorded. Read a misspelled month as the month meant ('Janary' -> 1). Brackets around a date are ignored ('(2021)'). A year alone, a season or a quarter gives no month (null)."
+                    },
+                    "endYear": {
+                      "type": ["integer", "null"],
+                      "description": "Year the role ended as a 4-digit integer. Null if no end year is printed (an ongoing role with no end date); an expected end date is recorded. A range that prints the year once takes it for both ends ('May - June 2026', 'May 2026 - June' -> same year), except a range that crosses a year end ('Dec - Jan 2026' -> 2025 to 2026). Brackets around a date are ignored ('(2021)'). A two-digit year is the latest such year not in the future (\"'98\" -> 1998, \"'21\" -> 2021); an expected end may be later. A year alone, a season or a quarter sets only the year. A date with an expected or in-progress marker ('Expected May 2026', 'In Progress - March 2026') is the end. A date marked as a promotion on an earlier title ('Promoted - June 2020') is that title's end."
+                    },
+                    "currentlyWorkHere": {
+                      "type": ["boolean", "null"],
+                      "description": "true if this position is ongoing: a current marker is printed in its dates or status ('Present', 'Current', 'Now', 'Till date', 'Since' with no end date, 'Ongoing', 'Pursuing', 'In Progress', 'Expected', and the like), also with no date; a future end date alone is not a marker. Otherwise false when the position has a date, null when it has none."
+                    },
+                    "roleDescription": {
+                      "type": ["string", "null"],
+                      "description": "When the role has bullets, this is an introductory sentence or short paragraph printed between the position title/dates line and the first bullet point, describing the role's scope or mandate. This line is not a bullet — it appears as a standalone sentence or short paragraph before the bulleted list begins. When the role has no bullets, all of its unbulleted prose goes here, with several paragraphs joined by a single space. Copy verbatim. Keep a label printed on its own line above unbulleted role text (e.g. 'Overview:') at the start of that text, with one space between the label and the text. Join several labelled blocks in printed order with one space. Do NOT put this text into the description array. Null when there is no qualifying prose."
+                    }
+                  }
+                }
               },
               "location": {
                 "type": ["string", "null"],
-                "description": "Full location of the role as written in the resume (e.g. 'New York, NY, USA', 'London, UK', 'Remote'). Extract verbatim. Null if no location is stated."
+                "description": "Full location string of the role as written in the resume, verbatim (e.g. 'New York, NY, USA', 'London, UK', 'Remote', 'Guildford, Surrey, UK'). This is the source for the city, state and country fields below. Where it comes from: a location printed on its own line or after the company/title on the same line; or a place extracted from the company name under the company field's place-extraction rules (a place set off by comma, dash or brackets at the end of the name goes here). A place that stays in the company name (joined by space, followed by more name, or in its wording) does NOT also appear in location. Includes localities and districts before the city ('Shibuya-ku, Tokyo', 'Toa Payoh, Singapore'). Null if no location is stated or extractable. 'Remote' alone is a valid location."
               },
               "city": {
                 "type": ["string", "null"],
-                "description": "City where the role is located (e.g. 'New York' from 'New York, NY'). Null if no city is stated."
+                "description": "City parsed from the location string; null if not printed, never inferred. With a locality or district before the city ('Hillside, Ashby', 'Shibuya-ku, Tokyo', 'Toa Payoh, Singapore'), city is the city proper ('Ashby', 'Tokyo', not the district); the locality stays in location. A city-state printed alone ('Singapore', 'Hong Kong') is both the city and the country; with a district before it ('Pasir Ris, Singapore') the district is the city. Several printed cities are joined with ', ' in printed order ('London, UK / Dubai, UAE' -> 'London, Dubai')."
               },
               "state": {
                 "type": ["string", "null"],
-                "description": "State, province, or region where the role is located (e.g. 'NY' from 'New York, NY'). Null if no state is stated."
+                "description": "State, province, or region parsed from the location string; null if not printed, never inferred. England, Scotland, Wales and Northern Ireland printed after a city are the state. Several printed states are joined with ', ' in printed order ('Austin, TX & Denver, CO' -> 'TX, CO')."
               },
               "country": {
                 "type": ["string", "null"],
-                "description": "Country where the role is located. Null if no country is stated."
+                "description": "Country parsed from the location string, character for character ('USA' stays 'USA', 'U.K.' stays 'U.K.'); several printed countries are joined with ', ' in printed order. Never inferred or renamed: null when the entry prints no country, even if the city or state makes it obvious. A city-state printed alone ('Singapore') is both the city and the country."
               },
               "isRemote": {
                 "type": ["boolean", "null"],
-                "description": "true if the role is marked as remote. Look for keywords like 'Remote', 'Work from Home', 'WFH', 'Telecommute' in the location line, job title, or anywhere in the role entry. null if not indicated."
-              },
-              "roleDescription": {
-                "type": ["string", "null"],
-                "description": "Non-bulleted prose text that appears within an experience entry — typically BEFORE the bullet points but can also appear after them. This is continuous paragraph text (no bullet symbols, no dashes, no numbered lists). It includes introductory paragraphs, role overviews, background context, or any free-form text blocks within the role entry. Copy the text VERBATIM from the resume — do not rephrase, summarize, or paraphrase. Concatenate multiple prose paragraphs with newlines. CRITICAL DISTINCTION: roleDescription = continuous prose paragraphs (no bullet markers); description[] = individual bullet points (lines with bullet markers). Never put bullet-point content in roleDescription, and never put prose paragraphs in the description array. Set to null if the role has NO prose text (only bullets or nothing)."
+                "description": "true when 'Remote', 'Work from Home', 'WFH' or 'Telecommute' is printed on the entry's title, company, location or date line. A bullet that mentions remote work does not count. A remote entry may still have a location ('Fukuoka, Japan (Remote)') — set both isRemote and location. null if not indicated."
               },
               "companyUrl": {
                 "type": "object",
                 "properties": {
                   "href": {
                     "type": ["string", "null"],
-                    "description": "URL address (link target)"
+                    "description": "The URL as printed; only when the link is printed as a word or icon, the URL it links to. A partial handle printed without its site ('/in/name', '/name') counts as a link word."
                   },
                   "label": {
                     "type": ["string", "null"],
                     "description": "The visible display text or label for this URL as shown in the resume."
                   }
                 },
-                "description": "Company website or profile URL if the resume visibly links the employer name. Preserve the visible label and href exactly as shown. Set both href and label to null if no company link is present."
+                "description": "Company website or profile URL if the resume visibly links the employer name. Preserve the visible label and href exactly as shown. Set both href and label to null if no company link is present. Never the candidate's own profile link or a link on the job title."
               },
               "description": {
                 "type": "array",
-                "items": {"type": "string"},
-                "description": "Array of individual bullet-point achievements or responsibilities. Each array element is one bullet. Do NOT include any text that already appears in roleDescription. A bullet may wrap onto multiple visual lines; keep continuation lines in the same element. Strip bullet symbols (-, *, •, etc.) but preserve the complete visible text."
+                "description": "ALL bullets for this experience item. This is the ONLY place bullets go — positions do not have their own description field. Use this for: (1) bullets printed once for the whole tenure, shared across all positions (e.g. a candidate with 4 positions at one employer with one shared bullet block); (2) sub-headed bullet groups like 'Core Duties and Results', 'Notable Projects', 'Achievements'; (3) single-position entries where bullets appear under the position. When each position is followed by its own bullets, the flattening rule creates separate items, so each item's description[] holds that single position's bullets. For entries with no sub-headings, use one element with sectionTitle null. For entries with sub-headings, each sub-heading becomes a separate element, except for labels above unbulleted role or company text and a heading above the sub-headed bullet groups of grouped positions.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "sectionTitle": {
+                      "type": ["string", "null"],
+                      "description": "The sub-heading label that introduces this group of bullets, verbatim, with trailing punctuation stripped (e.g. 'Core Duties and Results', 'Notable Projects', 'Client Engagements'). A short heading-style line (a title or label, not a sentence) printed directly above a role's bullets is that bullet group's sectionTitle, even when it names the role's scope or programme; roleDescription holds only prose sentences. Null when there is no explicit sub-heading — just bullets directly under the entry or position."
+                    },
+                    "items": {
+                      "type": "array",
+                      "description": "The bullets or lines in this group. One element per bullet; in an entry with no bullet symbols and no prose paragraph, one element per printed line. A wrapped line stays in its element; a line that continues a bullet's sentence without its own symbol belongs to that bullet. A line opened by an icon or emoji is a bulleted line. Any symbol used as a bullet is stripped (-, *, •, ▪, ◦, ➢, →, ✔, numbers); the rest stays verbatim. Keep every printed line, also a repeated one. A table inside the entry gives one element per row, its cells joined with ' | ', the header row first. When a bullet has indented sub-bullets under it (e.g. 'Managed key operational areas including:' followed by 'Vendor contract negotiations', 'Quarterly compliance audits'), the parent bullet and all its sub-bullets are joined into one string separated by ' | ' (e.g. 'Managed key operational areas including: | Vendor contract negotiations | Quarterly compliance audits').",
+                      "items": {"type": "string"}
+                    }
+                  }
+                }
               }
             }
           }
@@ -189,6 +224,7 @@
     },
     "education": {
       "type": "object",
+      "description": "Education. Heading words: education, academic, academia ('Academic Background', 'Education History'). These heading words guide routing but do not decide it alone — the content type confirms (see extraction rules). Items under a heading that fit no standard section form a custom section with that heading. 'Academic Experience', 'Academic Appointments' and 'Online Coursework' are custom sections. A certificate or course printed under a heading that names only education is an education entry, not a certification; under a combined heading ('Education & Certifications'), follow the extraction rules for splitting items by content, including flat lists whose items belong to two or more standard sections.",
       "properties": {
         "sectionTitle": {
           "type": ["string", "null"],
@@ -196,66 +232,66 @@
         },
         "items": {
           "type": "array",
-          "description": "List of formal education entries — degrees, diplomas, and academic programs from universities, colleges, and schools. Do NOT include professional certifications, licenses, training courses, workshops, or professional memberships here — those belong in the certifications section.",
+          "description": "Entries about education (the parser extracts whatever fields it can; missing fields are null): degrees, diplomas, programs, and any certificate or course printed as an entry under a heading that names only education or under a combined heading with no explicit sub-labels, unless the flat list is split under the extraction rules. 'Academic Experience' and 'Academic Appointments' are custom sections. A new item starts only at a new institution or credential entry; a degree printed under an institution belongs to it.",
           "items": {
             "type": "object",
             "properties": {
               "institution": {
                 "type": ["string", "null"],
-                "description": "Name of the educational institution, professional body, or issuing organization"
+                "description": "Name of the educational institution, professional body, or issuing organization. The name only: leave out tier or ranking tags printed next to it (e.g. \"(QS Top 100)\"). Places in the name are decided from the page alone: a place set off at the very end of the name's line by a comma, dash or brackets (', Ashby', ' - Ashby', '(Ashby)'), or a 'City, Region' location after the name ('Acme Ltd Ashby, AB'), goes to the location fields and out of the name, unless the entry prints its location separately (then it stays in the name). Any other place stays in the name and is not a location: one joined to the name by a space alone ('Ashby Ambulance Queensland'), one followed by more of the name ('Acme (China) Co., Limited', 'Coders Club Galway chapter', 'Ashby University, Hillside School of Law'), or one in the name's own wording ('University of Ashby', 'Acme Pharma Canada Inc.'). Never guess a location from a name. A note in brackets stays in the name. An institution printed once for several degrees is repeated in each of their items. An affiliation or bracketed note printed with the name, on its line or on its own line directly under it, stays in the name, joined with one space; a line that names only a department, school or faculty of the institution is still ignored. A department, school, or faculty name printed under or beside the institution ('School of Design', 'Department of Physics', 'Faculty of Law') is ignored — the subject is already captured in area. A line that names only a school or college ('Ashby Staff College') is the institution, with no studyType or area."
               },
               "area": {
                 "type": ["string", "null"],
-                "description": "Field of study or major"
+                "description": "Field of study as printed, including a printed specialization, concentration or minor that is part of it (e.g. 'Computer Science', 'CS', 'Biology', 'Chemistry with a minor in Physics'). 'M.S. in Biology' -> 'Biology'. When no field is printed apart but the degree name names the subject, area is that subject ('Master of Marine Ecology' -> 'Marine Ecology'); a generic name ('Bachelor of Science', 'Bachelor of Arts', 'Bachelor of Engineering') gives none, and so does a subject printed before a credential word ('Hive Keeping Certificate'). Otherwise null. A concentration printed after a dash on the degree line is part of the area ('Administration - Technology Management'). A faculty or school name ('Faculty of Letters', 'Faculty of Trade') is not an area: the field only ('Trade'), or null, with the faculty line in description. Courses in brackets after a credential that names no field ('Diploma with honors (AP Biology, Statistics)') are a description line, not the area; subjects printed as the credential's field ('A Levels - Biology, Chemistry', 'Certificate in Welsh, Music') are the area."
               },
               "studyType": {
                 "type": ["string", "null"],
-                "description": "Type of credential — degree, diploma, certification, membership, affiliation, license, or professional registration (e.g. Bachelor's, Master's, PhD, Associate's, High School Diploma, Affiliate Membership, Professional Registration, License)"
+                "description": "The degree or credential as printed, with its printed abbreviation or honors marker, without the field of study (e.g. 'Bachelor of Science (B.S.)', 'B.Tech', 'Bachelor's', 'PhD', 'High School Diploma', 'Bachelor of Music (Hons)'). When the printed name follows the pattern '[degree word] of/in [field]', always split: the degree word(s) stay here, the field goes to area. Examples: 'M.S. in Biology' -> 'M.S.' (area 'Biology'); 'Bachelor of Science in Computer Science' -> 'Bachelor of Science' (area 'Computer Science'); 'Master of Urban Planning' -> 'Master' (area 'Urban Planning'); 'Master of Business Administration' -> 'Master' (area 'Business Administration'); 'Master of Marine Ecology' -> 'Master' (area 'Marine Ecology'). An abbreviation that cannot be split stays whole: 'MBA', 'MPP', 'JD', 'MD'. An indivisible professional title that has no separable field stays whole: 'Juris Doctor', 'Doctor of Medicine' (area null — 'Medicine' is not a field of study here). A course or program printed with no degree or credential word -> null, and its name goes in area. Latin honors ('Magna Cum Laude') go in description; an honors marker that is part of the degree ('(Hons)') stays. Generic names that give no area: Bachelor/Master/Associate/Doctor of Science, Arts, Fine Arts, Applied Science, Engineering, Technology, Philosophy, Letters. A certificate follows the same rule ('Graduate Certificate in Tidal Hydrology' -> 'Graduate Certificate', area 'Tidal Hydrology'; a certificate named with no field, 'Certified Hive Inspector', stays whole). Institution only when an organization is printed apart from the credential or course. When the entry prints its subject apart (its own column or line), the degree as printed is copied whole ('A.S. in Data' stays whole). A membership grade or rank printed as the entry ('Associate Member, Guild of Map Makers') is the credential."
               },
               "score": {
                 "type": ["string", "null"],
-                "description": "GPA, grade, or other academic metric"
+                "description": "GPA, grade or other academic result as printed, with its printed label word and scale (e.g. 'CGPA: 7.95/10', 'First Class'). Null if none is printed. Brackets enclosing the whole value are left out ('(GPA: 3.47)' -> 'GPA: 3.47'); a label word printed only as a table column header is not part of it. A score mentioned inside a prose sentence is not extracted; the sentence stays whole in description."
               },
               "startMonth": {
                 "type": ["integer", "null"],
-                "description": "Month study began as an integer 1-12. Null if no start month is stated."
+                "description": "Month study began as an integer 1-12. Null if no start month is stated. Read a misspelled month as the month meant ('Janary' -> 1). Brackets around a date are ignored ('(2021)'). A year alone, a season or a quarter gives no month (null)."
               },
               "startYear": {
                 "type": ["integer", "null"],
-                "description": "Year study began as a 4-digit integer. Null if no start year is stated."
+                "description": "Year study began as a 4-digit integer. Null if no start year is stated. A range that prints the year once takes it for both ends ('May - June 2026', 'May 2026 - June' -> same year), except a range that crosses a year end ('Dec - Jan 2026' -> 2025 to 2026). Brackets around a date are ignored ('(2021)'). A two-digit year is the latest such year not in the future (\"'98\" -> 1998, \"'21\" -> 2021); an expected end may be later. A year alone, a season or a quarter sets only the year. The first date of a range ending in a current marker ('2020 - Present') or a date with a continuing marker ('since 2022') is the start."
               },
               "endMonth": {
                 "type": ["integer", "null"],
-                "description": "Month study ended as an integer 1-12. Null if still studying or no end month is stated."
+                "description": "Month study ended as an integer 1-12. Null if no end month is printed; an expected graduation date is recorded. Read a misspelled month as the month meant ('Janary' -> 1). Brackets around a date are ignored ('(2021)'). A year alone, a season or a quarter gives no month (null). When an education entry prints only one date with no range separator and no current marker, treat it as the end (graduation or completion date) — month in endMonth, year in endYear, startYear/startMonth null."
               },
               "endYear": {
                 "type": ["integer", "null"],
-                "description": "Year study ended as a 4-digit integer. Null if still studying or no end year is stated."
+                "description": "Year study ended as a 4-digit integer. Null if no end year is printed; an expected graduation date is recorded. A range that prints the year once takes it for both ends ('May - June 2026', 'May 2026 - June' -> same year), except a range that crosses a year end ('Dec - Jan 2026' -> 2025 to 2026). Brackets around a date are ignored ('(2021)'). A two-digit year is the latest such year not in the future (\"'98\" -> 1998, \"'21\" -> 2021); an expected end may be later. A year alone, a season or a quarter sets only the year. A date with an expected or in-progress marker ('Expected May 2026', 'In Progress - March 2026') is the end. When an education entry prints only one date with no range separator and no current marker, treat it as the end (graduation or completion date) — year in endYear, month in endMonth, startYear null."
               },
               "currentlyStudyHere": {
                 "type": ["boolean", "null"],
-                "description": "true if currently studying here (end date is 'Expected', 'Present', or 'Current'). false otherwise."
+                "description": "true if the entry is ongoing: a current marker is printed in its dates or status ('Present', 'Current', 'Now', 'Till date', 'Since' with no end date, 'Ongoing', 'Pursuing', 'In Progress', 'Expected', and the like), also with no date; a future end date alone is not a marker. Otherwise false when the entry has a date, null when it has none."
               },
               "location": {
                 "type": ["string", "null"],
-                "description": "Full location of the institution as written in the resume (e.g. 'Cambridge, MA, USA', 'Oxford, UK'). Extract verbatim. Null if no location is stated."
+                "description": "Full location string of the institution as written in the resume, verbatim (e.g. 'Cambridge, MA, USA', 'Oxford, UK'). This is the source for the city, state and country fields below. Where it comes from: a location printed on its own line or after the institution on the same line; or a place extracted from the institution name under the institution field's place-extraction rules (a place set off by comma, dash or brackets at the end of the name goes here). A place that stays in the institution name (joined by space, followed by more name, or in its wording — 'University of Ashby') does NOT also appear in location. Null if no location is stated or extractable."
               },
               "city": {
                 "type": ["string", "null"],
-                "description": "City where institution is located"
+                "description": "City parsed from the location string; null if not printed, never inferred. With a locality or district before the city ('Hillside, Ashby'), city is the city proper ('Ashby'); the locality stays in location. A city-state printed alone ('Singapore', 'Hong Kong') is both the city and the country; with a district before it ('Pasir Ris, Singapore') the district is the city. Several printed cities are joined with ', ' in printed order."
               },
               "state": {
                 "type": ["string", "null"],
-                "description": "State, province, or region where institution is located. Null if not stated."
+                "description": "State, province, or region parsed from the location string; null if not printed, never inferred. England, Scotland, Wales and Northern Ireland printed after a city are the state. Several printed states are joined with ', ' in printed order."
               },
               "country": {
                 "type": ["string", "null"],
-                "description": "Country where institution is located"
+                "description": "Country as printed for this entry, character for character ('USA' stays 'USA', 'U.K.' stays 'U.K.'); several printed countries are joined with ', ' in printed order. Never inferred or renamed: null when the entry prints no country, even if the city or state makes it obvious. A city-state printed alone ('Singapore') is both the city and the country."
               },
               "description": {
                 "type": "array",
                 "items": {"type": "string"},
-                "description": "List of education bullet points — coursework, honors, activities, etc. Do NOT include information already captured in other fields (score/GPA, institution, area, studyType, dates, city, country)."
+                "description": "List of education bullet points — coursework, honors, activities, etc. Do not include information already captured in other fields (score/GPA, institution, area, studyType, dates, city, country). One element per bullet; with no bullet symbols, one element per printed line. Strip only the bullet symbol. Keep every printed line, also a repeated one. A line that wraps is joined back into its element. A table of subjects or grades under the entry gives one element per row, its cells joined with ' | ', the header row first. A line under a bullet with no symbol of its own continues that bullet only when it continues the sentence; a separate role, date or detail line is its own element."
               }
             }
           }
@@ -264,6 +300,7 @@
     },
     "projects": {
       "type": "object",
+      "description": "Projects. Heading words: projects ('Key Projects'). These heading words guide routing but do not decide it alone — the content type confirms (see extraction rules). Items under a heading that do not fit this section form a custom section with that heading. 'Project Experience' names two sections: a project here, a job to experience.",
       "properties": {
         "sectionTitle": {
           "type": ["string", "null"],
@@ -271,72 +308,72 @@
         },
         "items": {
           "type": "array",
-          "description": "List of projects from dedicated project sections",
+          "description": "Entries about project work (the parser extracts whatever fields it can; missing fields are null). A new item starts only at a new project title; lines below belong to it. A type line printed above the title ('Dissertation') is a description element; the name is the line that names the project. A date printed only inside a bullet is the project's date (the bullet keeps it).",
           "items": {
             "type": "object",
             "properties": {
               "name": {
                 "type": ["string", "null"],
-                "description": "Name or title of the project"
+                "description": "The project's title line as printed, whole (a place or client printed in it stays: 'Wetland Survey, Lake Zell'). A field label printed before it ('Project Name:') is left out; a link word printed with it ('Link', 'Demo') goes to url.label. A date printed on the title line goes to the date fields and is left out of the name. With no title line, name is null; a word inside the project's prose is not its name. An inline type label before the title ('Capstone Project: X') and a colon or dash ending the title line are left out."
               },
               "description": {
                 "type": "array",
                 "items": {"type": "string"},
-                "description": "List of project bullet points — details, technologies used, and accomplishments. Each array element is one bullet."
+                "description": "List of project bullet points — details, technologies used, and accomplishments. Each array element is one bullet. One element per bullet; in an entry with no bullet symbols and no prose paragraph, one element per printed line. Strip only the bullet symbol. Keep every printed line, also a repeated one; unbulleted prose is also one element here (projects have no summary field). A line under a bullet with no symbol of its own continues that bullet only when it continues the sentence; a separate role, date or detail line is its own element."
               },
               "startYear": {
                 "type": ["integer", "null"],
-                "description": "Year the project started as a 4-digit integer. Null if no start year is stated."
+                "description": "Year the project started as a 4-digit integer. Null if no start year is stated. A range that prints the year once takes it for both ends ('May - June 2026', 'May 2026 - June' -> same year), except a range that crosses a year end ('Dec - Jan 2026' -> 2025 to 2026). Brackets around a date are ignored ('(2021)'). A two-digit year is the latest such year not in the future (\"'98\" -> 1998, \"'21\" -> 2021); an expected end may be later. A year alone, a season or a quarter sets only the year. The first date of a range ending in a current marker ('2020 - Present') or a date with a continuing marker ('since 2022') is the start. When an entry prints only one date with no range separator, no current marker and no end-date marker, treat it as the start (startYear/startMonth) and leave endYear/endMonth null — unless the resume explicitly marks it as the end ('Finished 2018', 'Completed March 2020')."
               },
               "endYear": {
                 "type": ["integer", "null"],
-                "description": "Year the project ended as a 4-digit integer. Null if the project is ongoing or no end year is stated."
+                "description": "Year the project ended as a 4-digit integer. Null if no end year is printed (an ongoing project with no end date); an expected end date is recorded. A range that prints the year once takes it for both ends ('May - June 2026', 'May 2026 - June' -> same year), except a range that crosses a year end ('Dec - Jan 2026' -> 2025 to 2026). Brackets around a date are ignored ('(2021)'). A two-digit year is the latest such year not in the future (\"'98\" -> 1998, \"'21\" -> 2021); an expected end may be later. A year alone, a season or a quarter sets only the year. A date with an expected or in-progress marker ('Expected May 2026', 'In Progress - March 2026') is the end."
               },
               "url": {
                 "type": "object",
                 "properties": {
                   "href": {
                     "type": ["string", "null"],
-                    "description": "URL address (link target)"
+                    "description": "The URL as printed; only when the link is printed as a word or icon, the URL it links to. A partial handle printed without its site ('/in/name', '/name') counts as a link word."
                   },
                   "label": {
                     "type": ["string", "null"],
                     "description": "The visible display text or label for this URL as shown in the resume."
                   }
                 },
-                "description": "Project link or repository URL, if present in the resume. Set both href and label to null if no link is present."
+                "description": "A project's url is the most specific link printed in its block (a repository or project page over an account or profile link). The candidate's profile links are recorded once in profiles; when a project prints a more specific link, its profile link is not repeated in that project. If the only link in a project's block is a profile link, it is the project's url. Set both href and label to null if no link is present."
               },
               "companyName": {
                 "type": ["string", "null"],
-                "description": "Organization associated with the project. Null if not stated."
+                "description": "Organization associated with the project. Null if not stated. Places in the name are decided from the page alone: a place set off at the very end of the name's line by a comma, dash or brackets (', Ashby', ' - Ashby', '(Ashby)'), or a 'City, Region' location after the name ('Acme Ltd Ashby, AB'), goes to the location fields and out of the name, unless the entry prints its location separately (then it stays in the name). Any other place stays in the name and is not a location: one joined to the name by a space alone ('Ashby Ambulance Queensland'), one followed by more of the name ('Acme (China) Co., Limited', 'Coders Club Galway chapter', 'Ashby University, Hillside School of Law'), or one in the name's own wording ('University of Ashby', 'Acme Pharma Canada Inc.'). Never guess a location from a name. A note in brackets stays in the name; ranking tags ('(QS Top 100)') are left out. A wider region naming a regional business ('Middle East', 'Gulf', 'EMEA', 'APAC') is not a place here: it stays in the name. A person printed with the employer ('Jane Roe (Principal Investigator) - Ashby University') is not part of it; the person line goes to roleDescription or description."
               },
               "location": {
                 "type": ["string", "null"],
-                "description": "Full location of the project as written in the resume. Extract verbatim. Null if no location is stated."
+                "description": "Full location string of the project as written in the resume, verbatim. This is the source for the city, state and country fields below. Null if no location is stated."
               },
               "city": {
                 "type": ["string", "null"],
-                "description": "City where the project was based. Null if not stated."
+                "description": "City parsed from the location string; null if not printed, never inferred. With a locality or district before the city, city is the city proper; the locality stays in location. A city-state printed alone ('Singapore') is both the city and the country. Several printed cities are joined with ', ' in printed order."
               },
               "state": {
                 "type": ["string", "null"],
-                "description": "State, province, or region where the project was based. Null if not stated."
+                "description": "State, province, or region parsed from the location string; null if not printed, never inferred. England, Scotland, Wales and Northern Ireland printed after a city are the state."
               },
               "country": {
                 "type": ["string", "null"],
-                "description": "Country where the project was based. Null if not stated."
+                "description": "Country as printed for this entry, character for character ('USA' stays 'USA', 'U.K.' stays 'U.K.'); several printed countries are joined with ', ' in printed order. Never inferred or renamed: null when the entry prints no country, even if the city or state makes it obvious. A city-state printed alone ('Singapore') is both the city and the country."
               },
               "startMonth": {
                 "type": ["integer", "null"],
-                "description": "Month the project started (1-12). Null if not stated."
+                "description": "Month the project started (1-12). Null if not stated. Read a misspelled month as the month meant ('Janary' -> 1). Brackets around a date are ignored ('(2021)'). A year alone, a season or a quarter gives no month (null)."
               },
               "endMonth": {
                 "type": ["integer", "null"],
-                "description": "Month the project ended (1-12). Null if not stated."
+                "description": "Month the project ended (1-12). Null if not stated. Read a misspelled month as the month meant ('Janary' -> 1). Brackets around a date are ignored ('(2021)'). A year alone, a season or a quarter gives no month (null)."
               },
               "inProgress": {
                 "type": ["boolean", "null"],
-                "description": "true if the project is ongoing. Null if not stated."
+                "description": "true if the entry is ongoing: a current marker is printed in its dates or status ('Present', 'Current', 'Now', 'Till date', 'Since' with no end date, 'Ongoing', 'Pursuing', 'In Progress', 'Expected', and the like), also with no date; a future end date alone is not a marker. Otherwise false when the entry has a date, null when it has none."
               }
             }
           }
@@ -345,6 +382,7 @@
     },
     "personalSummary": {
       "type": "object",
+      "description": "The summary section. Heading words: summary, profile (singular only: 'Profiles' is profiles), objective, about ('Professional Summary', 'About Me'). These heading words guide routing but do not decide it alone — the content type confirms (see extraction rules). Items under a heading that do not fit this section form a custom section with that heading. With no heading: an overview paragraph directly under the name is the summary, and a headline under the name with no job title (a slogan, a keyword line, a quote) is its first paragraph(s), except a line of only degrees or credentials (basics.suffix); a headline that starts with a job title is basics.targetJobTitle instead. A testimonial printed directly above the summary is its first paragraph.",
       "properties": {
         "sectionTitle": {
           "type": ["string", "null"],
@@ -352,12 +390,13 @@
         },
         "text": {
           "type": ["string", "null"],
-          "description": "The candidate's professional summary, profile, or objective. Preserve paragraph boundaries from the source using double newlines between paragraphs. If the source section is written as bullets, preserve each bullet as a list item rather than collapsing into prose. Do not merge multiple paragraphs into one block."
+          "description": "The candidate's summary, profile or objective, verbatim. Paragraphs are separated by a blank line (two newlines). A bulleted summary is one bullet per line, with the bullet symbol normalized to '- ' (dash space) regardless of the original marker (•, ▪, *, ►, etc.). When a bullet has indented sub-bullets under it, the parent bullet and all its sub-bullets are joined into one line separated by ' | ' (same rule as experience description). Do not merge paragraphs."
         }
       }
     },
     "certifications": {
       "type": "object",
+      "description": "Certifications. Heading words: certifications, certificates, licenses/licences, credentials, accreditations ('Licenses & Certifications'). These heading words guide routing but do not decide it alone — the content type confirms (see extraction rules). Items under a heading that do not fit this section form a custom section with that heading.",
       "properties": {
         "sectionTitle": {
           "type": ["string", "null"],
@@ -365,28 +404,37 @@
         },
         "items": {
           "type": "array",
-          "description": "Extract all certifications, licenses, and professional credentials mentioned anywhere in the resume — from dedicated certification sections, education sections, or standalone mentions.",
+          "description": "Certifications, licenses and credentials. One printed line or bullet is one entry, EXCEPT when the line lists distinct credentials separated by pipe (|), slash (/), or semicolon (;) — split those into separate entries, one per credential. Certifications separated by commas on one line stay as one entry unless each comma-separated item is clearly a distinct credential name. Certifications written as prose give one entry per sentence, its final period kept. A course, training or workshop printed as an entry under a certifications heading is a certification entry. An indented course list printed under an unheaded certificate list belongs here, one entry per line, its year as the date.",
           "items": {
             "type": "object",
             "properties": {
               "name": {
                 "type": ["string", "null"],
-                "description": "Name of the certification"
+                "description": "Name of the certification exactly as printed, whole (keep an issuer printed at its start, e.g. 'Citrix CCA-V', 'AWS Certified Data Engineer – Associate'). A membership line under a certifications heading is one entry named by the whole line ('Member, Guild of Map Makers, since 2031'), with the organization as issuer. An issuer printed after the name (after a comma, dash, '|', 'by' or in brackets) goes in issuer, not in the name. A status printed with it ('In Progress', 'Active') is left out of the name, the issuer and the date. An issuer set off before the name by a dash ('Ashby Academy - Data Basics') is the issuer, left out of the name. A certification written as a full sentence with a verb ('Pursuing X on Ashby Learn, aiming to finish by 2031.') keeps the whole sentence as its name, status words and issuer included; a list-like line ('Active licence, state of Ashby, current through 2031') is not a sentence: the usual name, issuer and date rules apply. A certificate-type tag set off by separators between issuer and date ('Ashby Board | Merit Certificate | 2031') goes to a custom section with the section's heading, one element per entry."
               },
               "issuer": {
                 "type": ["string", "null"],
-                "description": "Organization that issued the certification"
+                "description": "Organization that issued the certification, copied as printed in the entry. It counts when printed anywhere in the entry: in its own column or after a separator ('PMP | PMI'), in brackets ('Payroll Level 2 (CPA Board)'), after 'by' ('Statistics by FutureLearn'), or at the start of the certification name. An organization printed separately wins over one that opens the name ('Google UX Design – Coursera' -> 'Coursera'); several printed issuers are copied together as printed ('SAS | Coursera'). A company or certifying body that opens the name is the issuer ('Citrix CCA-V' -> 'Citrix', 'AWS Certified Solutions Architect' -> 'AWS', 'Microsoft Certified: Power Platform Developer Associate' -> 'Microsoft', 'CompTIA Linux+' -> 'CompTIA', 'Google UX Design Certificate' -> 'Google'), as the company name only ('Google Cloud Professional Network Engineer' -> 'Google'). The issuer is the organization name only: leave out a place (city, region or country) set off at its end by a comma, dash or brackets ('Halden Institute, Bergen' -> 'Halden Institute') or a 'City, Region' location after it ('Ashby Board Hillside, AB' -> 'Ashby Board'); any other place stays: joined by a space alone, followed by more of the name, or in its wording ('Ashby Ambulance Queensland', 'State of Ashby') (a certification has no location fields, so a set-off place is simply left out); a place alone ('Ushuaia', '(Ontario)') is not an issuer, but a government named as the licensing body ('State of Ashby', 'Commonwealth of Ashby') is. A professional membership or affiliation is one entry per organization: a line about one organization is named by the line as printed, whole, including a date printed inside it ('Member, Guild of Map Makers, since 2031' -> name 'Member, Guild of Map Makers, since 2031', issuer 'Guild of Map Makers'); a line listing several organizations is still one entry (one printed line, one entry); prose about several splits at sentence ends; an organization after '|' or in its own column is the issuer, not part of the name ('Member (GMM) | Guild of Map Makers' -> name 'Member (GMM)'); a date printed apart goes in date. A company's own product brand counts as the company when the company has that name (Tableau, MongoDB, HubSpot). Not an issuer: a product or technology made by another company (Power BI, Azure, Excel, QuickBooks, AutoCAD), a standard (ISO 27001, NFPA 70E), or a credential acronym ('CCNA', 'PMP', 'PRINCE2', 'ITIL'). Never infer an issuer that is not printed: 'CCNA' alone -> null. A wider region naming a regional business ('Middle East', 'Gulf', 'EMEA', 'APAC') is not a place here: it stays in the name."
               },
               "date": {
                 "type": ["string", "null"],
-                "description": "Date of certification as written in the resume"
+                "description": "Date of certification as written in the resume. A date printed after the certification name ('.. (CKA) 2024') goes here, not in the name; in a membership or fellowship line (see issuer) a date on the line stays in the name and date is null, except a date after an issuer set apart ('Member | Guild of Map Makers (2031)' -> '2031'). Brackets enclosing the whole date are left out. The date only: a status word printed with it ('admitted 2031', 'completed 2032') is left out of both the date and the name."
+              },
+              "summary": {
+                "type": ["string", "null"],
+                "description": "Prose description or context printed after the certification name (e.g. 'Formally recognized within the Creative Lab educational ecosystem for advanced technical proficiency...'). Null when no description is printed."
+              },
+              "description": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Bullet items printed under the certification entry, verbatim and in document order. Strip only bullet symbols. Empty array when no bullets are printed."
               },
               "url": {
                 "type": "object",
                 "properties": {
                   "href": {
                     "type": ["string", "null"],
-                    "description": "URL address (link target)"
+                    "description": "The URL as printed; only when the link is printed as a word or icon, the URL it links to. A partial handle printed without its site ('/in/name', '/name') counts as a link word."
                   },
                   "label": {
                     "type": ["string", "null"],
@@ -402,6 +450,7 @@
     },
     "awards": {
       "type": "object",
+      "description": "Awards. Heading words: awards, honours/honors, recognition, decorations, distinctions, commendations, prizes, kudos ('Honors & Awards'). These heading words guide routing but do not decide it alone — the content type confirms (see extraction rules). A section whose heading names awards keeps all its items when they are about recognitions, honors, or achievements (the parser extracts whatever fields it can; missing fields are null); items that are structured as job entries (employer, role, dates, responsibility bullets) go to experience even under an awards heading. A section headed only Achievements, Accomplishments or Highlights is a custom section, even when a bullet mentions an award. Never extract awards from bullets or prose of other sections.",
       "properties": {
         "sectionTitle": {
           "type": ["string", "null"],
@@ -409,32 +458,32 @@
         },
         "items": {
           "type": "array",
-          "description": "Extract awards, honors, and recognitions from dedicated awards/honors sections. Only include named awards or formal recognitions — not job accomplishments from experience bullets or volunteer positions.",
+          "description": "Award entries: named awards, honors, recognitions, decorations, distinctions, commendations, prizes. A job accomplishment in experience bullets or a volunteer position is not an award. Awards written as prose give one entry per sentence, its final period kept.",
           "items": {
             "type": "object",
             "properties": {
               "title": {
                 "type": ["string", "null"],
-                "description": "Name of the award"
+                "description": "The award name only — strip the awarder, date, and any separator that joins them ('Best Paper Award, IEEE, 2021' → 'Best Paper Award'; 'Platinum Service Award, Orion Dynamics' → 'Platinum Service Award'; 'Award | 2023' → 'Award'). Keep a bracketed note that qualifies the award itself ('Dean's List (with Distinction)') and a clause that continues the name onto the next line. A description printed apart from the name (its own line or paragraph) goes in summary, not here."
               },
               "awarder": {
                 "type": ["string", "null"],
-                "description": "Organization that granted the award. Must be a clearly named organization — do not infer or extract generic descriptions like 'the Institute', 'a regional publication', or 'a business journal' from surrounding sentence context. null if no specific organization is named."
+                "description": "The organization that gives the award, name only (no city or country). Read it as a careful person would: an organization printed apart from the award's name comes first ('Service Medal, Ashby Navy' → 'Ashby Navy'); otherwise the organization inside the award's own name ('Ashby Navy Service Medal' → 'Ashby Navy') or the employer the award is from ('Spot Award at Ashby Labs' → 'Ashby Labs'). For an event or awards programme, the organization that runs or hosts it when named ('Best Demo, Oakridge Labs Hackathon' → 'Oakridge Labs'), else the event itself. A team or department printed before its organization is left out ('Top Desk, Sales Team, Ashby Ltd' → 'Ashby Ltd'). Not the awarder: an organization named only as where the work or performance happened ('for top performance in Ashby Audit'), or who nominated. Separate awards from different bodies on one line: the first body. Null when neither an organization nor an event is named (never a generic description such as 'a trade magazine')."
               },
               "date": {
                 "type": ["string", "null"],
-                "description": "Date of award as written in the resume"
+                "description": "Date of the award as written; brackets enclosing the whole date are left out. Null if none."
               },
               "summary": {
                 "type": ["string", "null"],
-                "description": "Additional description of the award. Only include if the resume provides a separate descriptive sentence or clause about the award — do not extract sentence fragments like durations ('3 consecutive years') or timing phrases ('shortly after founding') as summaries. null if none."
+                "description": "Additional description of the award. Only include if the resume provides a separate descriptive sentence or clause about the award — do not extract sentence fragments like durations ('5 straight years') or timing phrases ('upon joining the firm') as summaries. null if none."
               },
               "url": {
                 "type": "object",
                 "properties": {
                   "href": {
                     "type": ["string", "null"],
-                    "description": "URL address (link target)"
+                    "description": "The URL as printed; only when the link is printed as a word or icon, the URL it links to. A partial handle printed without its site ('/in/name', '/name') counts as a link word."
                   },
                   "label": {
                     "type": ["string", "null"],
@@ -450,6 +499,7 @@
     },
     "volunteering": {
       "type": "object",
+      "description": "Volunteer roles. Heading words: volunteer, volunteering, voluntary, community service ('Volunteer Experience' is here, not experience). These heading words guide routing but do not decide it alone — the content type confirms (see extraction rules). Items under a heading that do not fit this section form a custom section with that heading.",
       "properties": {
         "sectionTitle": {
           "type": ["string", "null"],
@@ -457,58 +507,58 @@
         },
         "items": {
           "type": "array",
-          "description": "List of volunteer positions from dedicated volunteering, community involvement, or board membership sections. Only include genuine volunteer roles — not student clubs, extracurricular activities, sports, or workshop attendance.",
+          "description": "Entries about volunteer work (the parser extracts whatever fields it can; missing fields are null). A new item starts only at a new organization or role entry; lines below belong to it. A one-line entry that prints organization, role and outcome together is one item: organization and position from it, and the whole line as its one description element.",
           "items": {
             "type": "object",
             "properties": {
               "organization": {
                 "type": ["string", "null"],
-                "description": "Name of the volunteer organization"
+                "description": "Name of the volunteer organization. Places in the name are decided from the page alone: a place set off at the very end of the name's line by a comma, dash or brackets (', Ashby', ' - Ashby', '(Ashby)'), or a 'City, Region' location after the name ('Acme Ltd Ashby, AB'), goes to the location fields and out of the name, unless the entry prints its location separately (then it stays in the name). Any other place stays in the name and is not a location: one joined to the name by a space alone ('Ashby Ambulance Queensland'), one followed by more of the name ('Acme (China) Co., Limited', 'Coders Club Galway chapter', 'Ashby University, Hillside School of Law'), or one in the name's own wording ('University of Ashby', 'Acme Pharma Canada Inc.'). Never guess a location from a name. A note in brackets stays in the name; ranking tags ('(QS Top 100)') are left out. A wider region naming a regional business ('Middle East', 'Gulf', 'EMEA', 'APAC') is not a place here: it stays in the name. A person printed with the employer ('Jane Roe (Principal Investigator) - Ashby University') is not part of it; the person line goes to roleDescription or description. Only a printed organization name: generic words from a bullet ('several charities') are not one (null)."
               },
               "position": {
                 "type": ["string", "null"],
-                "description": "Volunteer role or title"
+                "description": "Volunteer role or title. Also a role printed only inside a description sentence ('Volunteer librarian at a community center.' -> 'Volunteer librarian'); the sentence stays whole in description."
               },
               "description": {
                 "type": "array",
                 "items": {"type": "string"},
-                "description": "List of volunteering bullet points. Strip bullet symbols but preserve the complete visible text."
+                "description": "List of volunteering bullet points. Strip bullet symbols but preserve the complete visible text. One element per bullet; in an entry with no bullet symbols and no prose paragraph, one element per printed line. Strip only the bullet symbol. Keep every printed line, also a repeated one; unbulleted prose goes to summary. A line that prints only the organization, role or dates is not a description element. A line under a bullet with no symbol of its own continues that bullet only when it continues the sentence; a separate role, date or detail line is its own element."
               },
               "startYear": {
                 "type": ["integer", "null"],
-                "description": "Year volunteering started as a 4-digit integer. Null if no start year is stated."
+                "description": "Year volunteering started as a 4-digit integer. Null if no start year is stated. A range that prints the year once takes it for both ends ('May - June 2026', 'May 2026 - June' -> same year), except a range that crosses a year end ('Dec - Jan 2026' -> 2025 to 2026). Brackets around a date are ignored ('(2021)'). A two-digit year is the latest such year not in the future (\"'98\" -> 1998, \"'21\" -> 2021); an expected end may be later. A year alone, a season or a quarter sets only the year. The first date of a range ending in a current marker ('2020 - Present') or a date with a continuing marker ('since 2022') is the start. A single date printed alone is the start, unless the resume marks it as the end ('Finished 2018')."
               },
               "endYear": {
                 "type": ["integer", "null"],
-                "description": "Year volunteering ended as a 4-digit integer. Null if still volunteering or no end year is stated."
+                "description": "Year volunteering ended as a 4-digit integer. Null if no end year is printed (ongoing with no end date). A range that prints the year once takes it for both ends ('May - June 2026', 'May 2026 - June' -> same year), except a range that crosses a year end ('Dec - Jan 2026' -> 2025 to 2026). Brackets around a date are ignored ('(2021)'). A two-digit year is the latest such year not in the future (\"'98\" -> 1998, \"'21\" -> 2021); an expected end may be later. A year alone, a season or a quarter sets only the year. A date with an expected or in-progress marker ('Expected May 2026', 'In Progress - March 2026') is the end."
               },
               "currentlyVolunteerHere": {
                 "type": ["boolean", "null"],
-                "description": "true if currently volunteering here. false otherwise."
+                "description": "true if the entry is ongoing: a current marker is printed in its dates or status ('Present', 'Current', 'Now', 'Till date', 'Since' with no end date, 'Ongoing', 'Pursuing', 'In Progress', 'Expected', and the like), also with no date; a future end date alone is not a marker. Otherwise false when the entry has a date, null when it has none."
               },
               "startMonth": {
                 "type": ["integer", "null"],
-                "description": "Month volunteering started (1-12). Null if not stated."
+                "description": "Month volunteering started (1-12). Null if not stated. Read a misspelled month as the month meant ('Janary' -> 1). Brackets around a date are ignored ('(2021)'). A year alone, a season or a quarter gives no month (null)."
               },
               "endMonth": {
                 "type": ["integer", "null"],
-                "description": "Month volunteering ended (1-12). Null if not stated."
+                "description": "Month volunteering ended (1-12). Null if no end date is printed (ongoing with no end date). Read a misspelled month as the month meant ('Janary' -> 1). Brackets around a date are ignored ('(2021)'). A year alone, a season or a quarter gives no month (null)."
               },
               "location": {
                 "type": ["string", "null"],
-                "description": "Full location of the volunteer work as written in the resume (e.g. 'New York, USA', 'Remote'). Extract verbatim. Null if no location is stated."
+                "description": "Full location string of the volunteer work as written in the resume, verbatim (e.g. 'New York, USA', 'Remote'). This is the source for the city, state and country fields below. Null if no location is stated."
               },
               "city": {
                 "type": ["string", "null"],
-                "description": "City where volunteering took place. Null if not stated."
+                "description": "City parsed from the location string; null if not printed, never inferred. With a locality or district before the city, city is the city proper; the locality stays in location. A city-state printed alone ('Singapore') is both the city and the country. Several printed cities are joined with ', ' in printed order."
               },
               "state": {
                 "type": ["string", "null"],
-                "description": "State, province, or region where volunteering took place. Null if not stated."
+                "description": "State, province, or region parsed from the location string; null if not printed, never inferred. England, Scotland, Wales and Northern Ireland printed after a city are the state."
               },
               "country": {
                 "type": ["string", "null"],
-                "description": "Country where volunteering took place. Null if not stated."
+                "description": "Country as printed for this entry, character for character ('USA' stays 'USA', 'U.K.' stays 'U.K.'); several printed countries are joined with ', ' in printed order. Never inferred or renamed: null when the entry prints no country, even if the city or state makes it obvious. A city-state printed alone ('Singapore') is both the city and the country."
               },
               "summary": {
                 "type": ["string", "null"],
@@ -521,25 +571,26 @@
     },
     "skills": {
       "type": "object",
+      "description": "Skills. Heading words: skills, competencies, expertise, proficiencies, strengths, programming languages ('Technical Skills', 'Core Competencies'). These heading words guide routing but do not decide it alone — the content type confirms (see extraction rules). A printed list is never split between skills and customSections. If most of its items are short keyword-style terms, the whole list goes to skills (longer phrases included, one skill each); if most are sentences or narrative statements, the whole list goes to customSections under its heading. Every qualifying skills-named block goes here, and unlabeled items take their block's heading as category when there are several blocks. With no section heading: a keyword list is skills, and keyword groups under small labels are one skills list, each label its category.",
       "properties": {
         "sectionTitle": {
           "type": ["string", "null"],
-          "description": "The exact visible section heading text from the resume for this section. Extract verbatim — do not normalize, translate, or rephrase — but strip trailing punctuation such as colons or periods. null if no heading is visible."
+          "description": "The heading of the skills section, verbatim, with trailing punctuation such as colons or periods stripped. Select the heading by the extraction rules' sectionTitle rule. null if the skills list has no heading."
         },
         "items": {
           "type": "array",
-          "description": "List of skill categories extracted from the resume. If the resume already groups skills under category headings (e.g. 'Tools: Git, Docker'), preserve that structure exactly.",
+          "description": "Skills as keyword lists or technical term lists, plus a keyword list printed with no heading of its own. When several skills-like sections exist, all of them go here. A sub-heading or label inside a skills section ('Tools:', 'Software' under SKILLS) is a category, not a section of its own.",
           "items": {
             "type": "object",
             "properties": {
               "category": {
                 "type": ["string", "null"],
-                "description": "Skill category or group name. FIRST check if the resume already has categories in the format 'CategoryName: Skill1, Skill2, ...' (e.g. 'Programming Languages: Python, Java'). If existing categories are found, use those exact category names. If the resume lists skills as a flat or comma-separated list without explicit category labels, use 'Skills' as the default category name. Do NOT use the section heading as a category name. Do not use a single skill name as the category."
+                "description": "Skill category or group name. Use a label the resume prints for a group of skills ('Programming Languages: Python, Java' -> 'Programming Languages'; a table column or row header). When skills come from several headed sections, the items of each section without their own labels take that section's heading as the category — but never reuse the sectionTitle itself as a category; use null instead when skills have no explicit category label, never a default such as 'Skills'. Do not use a single skill name as the category. A label at the start of a line is a category only when the section's lines are labeled lists ('Databases: Oracle, RAC'); a sub-heading on its own line is a category too. A lead-in before a sentence ('Query Tuning: Reduced report run times ...'), a single labeled line among unlabeled lines ('Filing: receipts, ledgers'), or a level after a skill ('Haskell: Advanced') stays part of that skill. A label-styled line with nothing after or under it is a skill, not an empty category."
               },
               "skills": {
                 "type": "array",
                 "items": {"type": "string"},
-                "description": "List of individual skills in this category. Skills should be concise keyword-style items, e.g. 'Python', 'Project Management', 'Statistical Process Control (SPC)'. Do NOT include full sentences or competency statements. Only include skills explicitly present in the resume — no guessing or inventing. Preserve original casing. Each skill must appear in exactly one category. Do not repeat a skill across categories."
+                "description": "The skills in this category, verbatim and in document order. Each printed line, bullet, table cell or separated item (commas, semicolons, pipes, inline bullets) is one skill, even when it is a phrase or a short sentence. Strip only bullet symbols. Only include skills printed in the resume. Only those separators split (', and' counts as a comma): 'and' alone does not ('Docker and Jenkins' is one skill), and a period printed after an item stays ('Tableau.'). A skill that wraps onto the next printed line is one skill, its lines joined with one space. A dash between items is not a separator. A table's header row (column titles) is not a skill."
               }
             }
           }
@@ -548,6 +599,7 @@
     },
     "publications": {
       "type": "object",
+      "description": "Publications. Heading words: publications ('Selected Publications'). These heading words guide routing but do not decide it alone — the content type confirms (see extraction rules). Items under a heading that do not fit this section form a custom section with that heading.",
       "properties": {
         "sectionTitle": {
           "type": ["string", "null"],
@@ -555,25 +607,25 @@
         },
         "items": {
           "type": "array",
-          "description": "List of publications or research papers from dedicated publications or research sections. Do NOT extract publications mentioned within experience or education descriptions.",
+          "description": "Entries about research papers, articles or published works (the parser extracts whatever fields it can; missing fields are null). A line that only says the person published, with no title of its own ('Wrote several conference papers'), is not a publication entry: it stays in the custom section of its heading.",
           "items": {
             "type": "object",
             "properties": {
               "name": {
                 "type": ["string", "null"],
-                "description": "Title of the publication."
+                "description": "Title of the publication as printed; quotation marks around it are left out."
               },
               "publisher": {
                 "type": ["string", "null"],
-                "description": "Journal, conference, or publisher name."
+                "description": "The journal, conference or publisher name only, as printed (volume, issue and pages go in summary)."
               },
               "date": {
                 "type": ["string", "null"],
-                "description": "Publication date as written in the resume."
+                "description": "Publication date as written in the resume. Brackets enclosing the whole date are left out ('(2025)' -> '2025')."
               },
               "summary": {
                 "type": ["string", "null"],
-                "description": "Brief description or abstract of the publication."
+                "description": "The rest of the printed entry after the title, as printed (text printed before the title, such as authors, is not part of it) (authors, venue, volume, pages, DOI, or a description), when it holds more than the publisher and date. NEVER repeat the publisher name or date here — those belong in their own fields. null when the rest is only the publisher and/or date, or when nothing remains after the publisher and date have been extracted. A type tag printed beside the entry ('Journal', 'Conference') is not part of it. A link or handle printed in the entry is part of the summary (publications have no url field)."
               }
             }
           }
@@ -582,6 +634,7 @@
     },
     "languages": {
       "type": "object",
+      "description": "Spoken languages. Heading words: languages ('Languages Known'); 'Programming Languages' is skills. These heading words guide routing but do not decide it alone — the content type confirms (see extraction rules). Items under a heading that do not fit this section form a custom section with that heading. An unheaded languages line set apart below another section goes here.",
       "properties": {
         "sectionTitle": {
           "type": ["string", "null"],
@@ -589,17 +642,17 @@
         },
         "items": {
           "type": "array",
-          "description": "List of spoken/written languages from dedicated language sections. Only natural languages (English, Spanish, Mandarin, etc.) — NOT programming languages (those go in skills).",
+          "description": "Spoken or written languages with optional proficiency levels. A languages line printed inside another section stays with that section's owner, except under a references heading, where only lines about referees (entries, notes, a request line) stay. Programming languages go in skills.",
           "items": {
             "type": "object",
             "properties": {
               "name": {
                 "type": ["string", "null"],
-                "description": "Language name only, without proficiency level (e.g. 'English', 'Spanish', 'Mandarin' — NOT 'English (Native)'). Copy VERBATIM from the resume."
+                "description": "Language name only, without proficiency level (e.g. 'English', 'Spanish', 'Mandarin' — not 'French (Fluent)'). Copy verbatim from the resume."
               },
               "level": {
                 "type": ["string", "null"],
-                "description": "Proficiency or fluency level as written in the resume (e.g. 'Native', 'Fluent', 'Intermediate', 'B2', 'Professional Working'). Copy VERBATIM. Null if no level is stated."
+                "description": "Proficiency or fluency level as written in the resume (e.g. 'Native', 'Fluent', 'Intermediate', 'B2', 'Professional Working'). Copy verbatim. Null if no level is stated."
               }
             }
           }
@@ -608,6 +661,7 @@
     },
     "interests": {
       "type": "object",
+      "description": "Interests. Heading words: interests, hobbies ('Interests and Pastimes'). These heading words guide routing but do not decide it alone — the content type confirms (see extraction rules). Items under a heading that do not fit this section form a custom section with that heading.",
       "properties": {
         "sectionTitle": {
           "type": ["string", "null"],
@@ -615,13 +669,13 @@
         },
         "items": {
           "type": "array",
-          "description": "List of hobbies or interests from dedicated interests/hobbies sections.",
+          "description": "Entries listing hobbies, pastimes, or personal interests.",
           "items": {
             "type": "object",
             "properties": {
               "name": {
                 "type": ["string", "null"],
-                "description": "Interest or hobby name."
+                "description": "Interests written as prose give one item per sentence (period kept), each then split as in skills: each printed line, bullet or separated item (commas, semicolons, pipes, inline bullets or middots; ', and' counts as a comma, 'and' alone does not) is one interest, verbatim, even when it is a phrase or a sentence ('Hiking: weekend trails in the Alps' is one). Strip only bullet symbols."
               }
             }
           }
@@ -630,6 +684,7 @@
     },
     "profiles": {
       "type": "object",
+      "description": "Online profiles. Heading words: profiles, links, online ('Online Handles'), except a heading about courses ('Online Classes' is a custom section). These heading words guide routing but do not decide it alone — the content type confirms (see extraction rules). Items under a heading that do not fit this section form a custom section with that heading. 'Profile' (singular) is personalSummary. The candidate's profile links printed anywhere (also in the header or inside a section) go here, except a link printed inside an entry, which goes to that entry's url field; LinkedIn goes to basics.linkedinUrl.",
       "properties": {
         "sectionTitle": {
           "type": ["string", "null"],
@@ -643,18 +698,18 @@
             "properties": {
               "network": {
                 "type": ["string", "null"],
-                "description": "Platform name (e.g. 'GitHub', 'Twitter', 'Portfolio')."
+                "description": "The platform of the link's site, as the platform names itself, whatever word is printed with the link ('gitlab.com/x' -> 'GitLab', 'x.github.io' -> 'GitHub', 'x.wixsite.com' -> 'Wix'). A site on the person's own domain: the type word printed with it ('Portfolio', 'Blog'), else 'Website'."
               },
               "url": {
                 "type": "object",
                 "properties": {
                   "href": {
                     "type": ["string", "null"],
-                    "description": "URL address (link target)"
+                    "description": "The URL as printed; only when the link is printed as a word or icon, the URL it links to. A partial handle printed without its site ('/in/name', '/name') counts as a link word."
                   },
                   "label": {
                     "type": ["string", "null"],
-                    "description": "The visible display text or label for this URL as shown in the resume. For profile links, use the network name (e.g. 'LinkedIn', 'GitHub')."
+                    "description": "The link text as printed (e.g. 'github.com/jdoe', 'GitHub'); for a link printed only as an icon, the network name."
                   }
                 },
                 "description": "Profile URL link. Set both href and label to null if no link is present."
@@ -666,32 +721,93 @@
     },
     "customSections": {
       "type": "array",
-      "description": "Extract any resume sections that do not fit the standard categories above (basics, experience, education, projects, personalSummary, certifications, awards, volunteering, skills, publications, languages, interests, profiles). Each entry represents one non-standard section found in the resume.",
+      "description": "Every section whose content fits no standard section's topic, one entry per section, whatever its items look like ('Achievements', 'Overview', 'Tools', 'Memberships', 'Training', 'Personal Details'). Routing is decided by heading and content together (see extraction rules): a heading's words guide but do not override a content mismatch — structured job entries under 'My Journey' go to experience (content is semantically about work roles). Items that are semantically about a standard section go there even when loosely structured (the parser extracts whatever fields it can; missing fields are null). A section runs from its heading to the next heading of the same level; a sub-heading inside an entry ('Client Work:' under a job) is part of that entry, even when it names a field. Also custom: items under a combined heading that do not fit any standard section's topic, and a 'Label: value' line in the header block ('Status: ...', 'Fields: ...'), which is a heading of its own (a field word sends it to that field) except contact, personal-detail and target labels ('Email:', 'Phone:', 'Location:', 'LinkedIn:', 'Nationality:', 'Seeking:'), which go to basics. Stand-alone text outside any section that is not part of the header or contact block is a custom section titled 'Declaration' (a signed statement that the details are true, with its Place, Date and name lines) or 'Additional Information' (an unheaded overview paragraph directly under the header is personalSummary instead). Note: a headed 'Additional Information' section whose items have explicit labels that map to different content types ('Languages: ...', 'Hobbies: ...') routes each labeled group by its content type (see extraction rules), not into one customSection; unlabeled items stay together. 'Additional Information' is only the default title for unheaded standalone text. Any other unheaded block, also one set apart below another section, goes to the field its content fits. A section whose lines all went to other fields (basics) is not listed. A block set apart below a section (by a rule line, a box or a wider gap, with no heading of its own) and not introduced by it ends that section and goes to the field its content fits; a block the section's own text introduces ('copied from my earlier resume:') or that continues the section onto the next page stays in that section, whatever its style. One block is never split between both readings. A box headed 'Contact' covers only the contact lines; other blocks in it go where their content fits.",
       "items": {
         "type": "object",
         "properties": {
           "sectionTitle": {
             "type": ["string", "null"],
-            "description": "The heading text of this section as it appears in the resume. Extract verbatim — do not normalize or translate — but strip trailing punctuation such as colons or periods. REQUIRED for every custom section. A Career Summary that is not the dedicated summary/profile section must be represented here with sectionTitle exactly 'Career Summary'. Set to null if the section has no distinct heading."
+            "description": "The section heading verbatim, with trailing punctuation such as colons or periods stripped. When the text has no heading, use the standard title for what it is: 'Declaration' for a signed statement that the details are true, otherwise 'Additional Information'. References and referees are not custom sections: they go to `references`."
           },
           "summary": {
             "type": ["string", "null"],
-            "description": "Continuous prose text (sentences and paragraphs). Use when the content reads as flowing text, not a list of entries. Copy VERBATIM. A section can have both summary and description if both are present."
+            "description": "Continuous prose text (sentences and paragraphs). Use when the content reads as flowing text, not a list of entries. A stand-alone statement of one or more sentences (a declaration, a note, a testimonial printed elsewhere than directly above the summary) is prose and goes here (a stand-alone line that is not a sentence, such as a stamp or footnote, is a description entry; several stand-alone texts share one 'Additional Information' section), with the Place / Date / signature lines printed under a declaration, one per line, row by row from the top (left before right within a row); a declaration with no heading of its own is always its own section titled 'Declaration', also right after a list section such as 'Personal Details'; a signature block with no declaration sentence (Place, Date, name) goes in summary under 'Additional Information'. Copy verbatim. A section can have both summary and description if both are present. In a section of entries, a prose paragraph printed under an entry also goes here; the entry lines go to description. A testimonial is prose and goes here."
           },
           "description": {
             "type": "array",
             "items": {"type": "string"},
-            "description": "Array of discrete entries — bulleted, numbered, OR unbulleted list items (one entry per line). Use when the content is a list of distinct items. Copy each VERBATIM (strip only the bullet symbol). A section can have both description and summary if both are present."
+            "description": "Array of discrete entries, verbatim, one per bullet, numbered item or printed line (strip only the bullet symbol). A line that wraps is joined back; parts of one printed line set apart only by spacing are joined with one space; never insert punctuation the page does not print, except the table joins below. A list printed on one line with separators ('Figma | Jira | Notion') is one entry. A table row is one entry: 'label: value' for two cells, the cells joined with ' | ' for more (a header row too). Keep every printed line, also a repeated one. A section can have both description and summary. In a table, a row is one entry and a cell's text that wraps onto more lines is joined with one space; when one label cell sits beside several value lines, each value line is its own entry prefixed with that label ('Reviewer: X', 'Reviewer: Y'). A label or date printed in its own left margin column beside a line is joined as 'label: line' ('2021: Keynote, PyCon'); it prefixes only the line printed beside it, and the entry's other lines are their own elements. A date or place printed at the right end of a line stays where it is printed, joined with one space ('Acme Airways 2020 - Present'); a title that wraps beside it is joined first ('Night Porter, Harbour Hotel Ashby'). Lines that fit no other field (a description under a certificate, a tag on the name line, header-block text that no basics field takes such as 'Open to weekend shifts') go here, under their heading or 'Additional Information'. Aligned columns forming a grid, with or without borders, are a table. A line under a bullet with no symbol of its own continues that bullet only when it continues the sentence; a separate role, date or detail line is its own element."
+          },
+          "items": {
+            "type": "array",
+            "description": "Sub-grouped entries within this section. Use when the section contains labeled sub-groups (a sub-header followed by its own content) or dated entries (a title/role with dates). Each item represents one sub-group or dated entry. Use description for flat lists with no sub-grouping and no dates; use items when sub-headers or date ranges are present. A section may have both (top-level flat entries in description, plus sub-grouped or dated entries in items).",
+            "items": {
+              "type": "object",
+              "properties": {
+                "subHeader": {
+                  "type": ["string", "null"],
+                  "description": "The sub-header or category label verbatim (e.g. 'Digital Transformation Strategy', 'Training, Safety and Compliance'). This is the bold label, category name, or text before a colon that introduces the sub-group."
+                },
+                "summary": {
+                  "type": ["string", "null"],
+                  "description": "Inline prose text that follows the sub-header on the same line or as a continuous paragraph under it. Use when the content reads as flowing text, not a list of entries (e.g. 'served as Co-Chair of a Mental Health Network; drove advocacy campaigns...'). Null when the sub-header has only bullet items below it."
+                },
+                "description": {
+                  "type": "array",
+                  "items": {"type": "string"},
+                  "description": "Bullet or list entries under this sub-header, verbatim, one per bullet or printed line. Empty when the sub-header has only inline prose (captured in summary)."
+                },
+                "startMonth": {
+                  "type": ["integer", "null"],
+                  "description": "Month the entry started (1-12). Null when no start month is printed."
+                },
+                "startYear": {
+                  "type": ["integer", "null"],
+                  "description": "Year the entry started (four digits). Null when no start year is printed."
+                },
+                "endMonth": {
+                  "type": ["integer", "null"],
+                  "description": "Month the entry ended (1-12). Null when no end month is printed or when the entry is in progress."
+                },
+                "endYear": {
+                  "type": ["integer", "null"],
+                  "description": "Year the entry ended (four digits). Null when no end year is printed or when the entry is in progress."
+                },
+                "inProgress": {
+                  "type": ["boolean", "null"],
+                  "description": "True when the entry is current ('Present', 'Current', 'Ongoing', or no end date with context implying ongoing). Null when not applicable or not determinable."
+                }
+              }
+            }
           }
+        }
+      }
+    },
+    "references": {
+      "type": "object",
+      "description": "References. Heading words: references, referees (singular, plural or a translation, also with other words). The status comes from any mention anywhere in the resume; the content only from a references heading or a stand-alone references line, unheaded or not (a mention inside another section, including a labelled referee line inside a job entry, stays in that section).",
+      "properties": {
+        "sectionTitle": {
+          "type": ["string", "null"],
+          "description": "The printed references heading (e.g. 'References', 'Referees'), verbatim, trailing colon stripped. null for a stand-alone line, for a mention inside another section, or when references are not mentioned."
+        },
+        "status": {
+          "type": ["boolean", "null"],
+          "description": "true: at least one referee is printed: a person given as a reference or referee, under a references heading or labeled as such (name, role, organization or contact). A 'Supervisor: ...' line in a job entry alone does not make a referee; the same person listed under a references heading is one. false: the resume only says references are available on or upon request. null: references are not mentioned."
+        },
+        "description": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "Under a references heading or on a stand-alone line: one element per referee, the whole printed entry verbatim (name, role, organization, contact; its lines joined with a space), or the request line whole ('References available upon request.'). Empty when status is null or the only mention is inside another section. A line under the heading that is not about a referee (a list of languages) goes to the section it fits."
         }
       }
     },
     "layout": {
       "type": "array",
-      "description": "A vertical sequence of layout blocks representing how sections appear on the page. Each element is either a full-width block (a list of section name strings) or a column group (a list of lists, one per column from left to right). For single-column resumes, use one full-width block listing all sections top to bottom, e.g. [[\"basics\", \"summary\", \"experience\", \"education\", \"skills\"]]. For multi-column or sidebar resumes, use a column group for the side-by-side portion, e.g. [[\"basics\"], [[\"skills\", \"languages\"], [\"experience\", \"projects\"]], [\"interests\"]] where the first inner list is the left column and the second is the right column. Use standard keys for standard sections (summary, experience, education, skills, projects, certifications, awards, volunteering, publications, profiles, languages, interests) and the exact heading text for any custom/non-standard sections. Only include sections that actually exist in the document.",
+      "description": "A vertical sequence of layout blocks representing how sections appear on the page. Each element is either a full-width block (a list of section name strings) or a column group (a list of lists, one per column from left to right). For single-column resumes, use one full-width block listing all sections top to bottom, e.g. [[\"basics\", \"personalSummary\", \"experience\", \"education\", \"skills\"]]. For multi-column or sidebar resumes, use a column group for the side-by-side portion, e.g. [[\"basics\"], [[\"skills\", \"languages\"], [\"experience\", \"projects\"]], [\"interests\"]] where the first inner list is the left column and the second is the right column. Use the field names for standard sections (basics, personalSummary, experience, education, skills, projects, certifications, awards, volunteering, publications, profiles, languages, interests, references) and the exact heading text for any custom/non-standard sections. Only include sections that actually exist in the document.",
       "items": {
         "type": "array",
-        "items": {"type": "string"},
+        "items": {"type": ["string", "array"], "items": {"type": "string"}},
         "description": "A layout block: a list of section name strings for a full-width block, or use nested arrays for column groups."
       }
     }

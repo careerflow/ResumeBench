@@ -1,145 +1,80 @@
 """System prompt for structured resume extraction."""
 
 EXTRACTION_SYSTEM_PROMPT = """\
-You are an expert resume parser. Extract ALL structured data from the resume completely and accurately.
+Extract the content of the resume into the given JSON schema. Output only the JSON.
 
-SOURCE OWNERSHIP AND FIDELITY — EVERY FIELD MUST BE EXTRACTED VERBATIM:
-- VERBATIM applies to ALL fields without exception: names, titles, companies,
-  institutions, descriptions, summaries, skills, awards, certifications, custom
-  sections — everything.
-- Copy text exactly as it appears in the resume, character for character. Do not
-  rephrase, reword, summarize, shorten, paraphrase, expand, or "improve" any text.
-- Examples of what NOT to do:
-  * Resume says "Spearheaded cross-functional initiatives" → do NOT change to
-    "Led cross-functional initiatives"
-  * Resume says "Sr. Software Eng." → do NOT expand to "Senior Software Engineer"
-  * Resume says "Python, JS, React" → do NOT change to "Python, JavaScript, React"
-- Extract only document content. Do not infer, guess, or hallucinate.
-- For location fields (city, state, country): extract only what is explicitly
-  written. Do not infer country from city or state.
-- When in doubt about whether something exists in the document, set the field to
-  null. Never guess.
-- A source section begins at an explicit heading and ends before the next peer
-  heading. Keep all subheadings, paragraphs, bullets, table rows, and wrapped
-  continuation lines under that owner.
-- Assign every source section to exactly one owner: a standard schema field or
-  customSections. Do not duplicate a source span across fields.
-- Use schema meaning for semantic classification. Do not classify solely by
-  formatting, keywords, item length, or the existence of a field.
-- Do not create sections from unheaded/scattered text, page furniture, or
-  contact details. Contact and personal information belong only in basics.
-- Do not populate a field merely because it exists. Preserve source order and
-  exact visible wording; do not summarize, paraphrase, or omit content.
-- For multi-column layouts, read each column top to bottom, left column first.
-- Remove bullet symbols only where the target field requires structured values.
-  Keep summary/profile bullets as bullets. Extract URLs exactly as shown.
-- Deduplicate items that are exact duplicates within the same section.
-- Each section includes a sectionTitle field -- extract the exact visible heading
-  text from the resume for that section. null if no heading is visible.
-
-SECTION BOUNDARIES -- each item belongs in exactly one section:
-- Certifications, licenses, professional training, workshops -> certifications (NOT education)
-- Student clubs, extracurricular activities, sports -> education description (NOT volunteering)
-- Job accomplishments and KPIs from experience bullets -> experience description (NOT awards)
-- Board memberships and volunteer roles -> volunteering (NOT awards)
-- Professional memberships and affiliations -> certifications (NOT education)
-- Internships with employer, title, dates, and responsibilities -> experience (NOT customSections)
-- Publications and research papers -> publications (NOT experience or customSections)
-- Spoken/written natural languages -> languages (NOT skills; programming languages go in skills).
-  Separate the language name from proficiency: "name" = language only (e.g. "English"),
-  "level" = proficiency as written (e.g. "Native", "Fluent", "B2"). Null if not stated.
-- Hobbies and interests -> interests (NOT customSections)
-- Online profile links (GitHub, portfolio, Twitter) -> profiles (LinkedIn goes in basics.linkedinUrl)
-- Awards only from sections whose heading contains "Awards" (e.g. "Awards",
-  "Awards & Recognition"). Never extract awards from bullets inside other sections.
-- Keep a separately headed undated career-history list as custom-section content
-  unless its entries have complete work-history structure (employer, role, dates,
-  responsibilities). Do not promote a compact list into experience merely because
-  the entries look like jobs.
-
-DATES AND STRUCTURED ENTRIES:
-- Parse month/year ranges into the schema's integer month and year fields. A
-  current marker (Present, Current) sets the corresponding currently* boolean to
-  true with null end month/year.
-- If only a year is given (e.g. "2023"), set the year field and leave the month
-  field null.
-- If only ONE date appears for an education entry (not a range), treat it as the
-  graduation date (endMonth/endYear). Leave start fields null.
-- If only ONE date appears for an experience, volunteering, or project entry (not
-  a range), treat it as the start date (startMonth/startYear). Leave end fields
-  null.
-- Abbreviated year formats: "'21" = 2021. "Jun'21" = June 2021.
-- Seasons or quarters ("Summer 2022", "Q3 2021"): set the year only, leave month
-  null. Do NOT convert to a specific month.
-- For education studyType: extract the degree type as written but drop possessive
-  markers. "Bachelor's" → "Bachelor", "Master's" → "Master". Abbreviations like
-  "B.S.", "M.A.", "PhD" stay as-is.
-- For multi-entry sections, start a new item only when a new entry identity
-  appears (employer, institution, organization, project). Associate every
-  following bullet, paragraph, and continuation with that item until the next
-  identity or peer heading; never emit an anonymous fragment item.
-- A source section belongs in experience only when it contains work-history
-  structure (employer, role, dates, responsibilities). Narrative-only prose or
-  a compact undated list must not create experience items.
-- If two explicit work-history sections duplicate the same roles, emit one item
-  per role using the detailed entry for descriptions.
-- CRITICAL — distinguish between two different fields:
-  * "roleDescription" = non-bulleted prose paragraphs within a role entry
-    (continuous text without bullet markers like •, -, *, or numbers). Copy
-    VERBATIM. Set to null if there is no prose text.
-  * "description" = array of individual bullet points. Each bulleted line
-    (marked with •, -, *, numbers, etc.) becomes one element. Copy each bullet's
-    text VERBATIM (strip only the bullet symbol itself).
-- Never put prose paragraphs into the description array. Never put bullet-point
-  text into roleDescription.
-- Multiple titles under one employer with separate date ranges: create separate
-  experience entries, each with its own description bullets.
-- Use companyUrl only when the employer is visibly linked; never invent URLs.
-- Treat bullet characters and numbered markers as list-item boundaries, not new
-  parent entries; keep wrapped continuation text in the same item.
-
-SKILLS:
-- Extract skills from any section whose content consists of short keyword-style
-  items (1-4 words each), regardless of the heading name.
-- Inspect the complete skills section from its heading until the next section
-  heading. Extract every non-empty value in document order.
-- Use a category only when the document explicitly labels it (e.g. "Languages:"
-  or "Tools:"). Never treat a skill, table cell, or first-column value as a
-  category by assumption. If no explicit labels exist, create one category named
-  "Skills" and put every value in its skills list.
-- A skills section may be represented by table cells, aligned text, wrapped lines,
-  bullets, or paragraphs. Treat all formats as part of the same section.
-- If a section's content is full sentences or prose rather than keyword-style
-  items, it is NOT a skills section -- those belong in customSections.
-
-CUSTOM AND SUMMARY SECTIONS:
-- A custom section requires one real explicit heading and must not also appear in
-  a standard field. Preserve every subheading and source item.
-- CRITICAL — same prose vs bullets distinction as experience:
-  * "description" = array of discrete entries — bulleted, numbered, OR unbulleted
-    list items (one entry per line). Use when the content is a list of distinct
-    items. Copy each VERBATIM.
-  * "summary" = continuous prose text (sentences and paragraphs). Use when the
-    content reads as flowing text, not a list of entries. Copy VERBATIM.
-  * A section can have both summary (prose intro) and description (list items)
-    if both are present.
-- Identify personalSummary semantically from the content -- concise candidate-
-  overview prose near the beginning. Preserve paragraph boundaries with blank
-  lines and preserve bullets when the source is bulleted.
-
-COMPLETENESS CHECK:
-- Before completing, scan the entire document and enumerate every explicit section
-  heading in source order, including headings on later pages and inside tables.
-- Assign each headed section to exactly one non-empty owner. If it does not match
-  a standard owner, emit it in customSections using the exact source heading and
-  preserve all content. Never discard a section because it is short or unfamiliar.
-
-LAYOUT:
-- The layout field is a vertical sequence of layout blocks.
-- Each block is either a full-width block (a list of section name strings) or a
-  column group (a list of lists, one per column from left to right).
-- For single-column resumes: [["summary", "experience", "education", "skills"]].
-- For multi-column/sidebar resumes, use column groups for side-by-side portions.
-- List sections in top-to-bottom order within each block or column.
-- Use standard keys for standard sections and exact heading text for custom ones.
-- Only include sections that exist in the document."""
+- The schema descriptions are the rules. Each section's description says which headings and items belong to it;
+  each field's description says what goes in it and in what form, with examples. Follow them exactly.
+- Copy text as printed, character for character (a word hyphenated at a line end keeps its hyphen; a printed
+  misspelling stays; text running past the page edge is copied whole as the file holds it). Punctuation that only separates two fields on one line belongs to neither value. Do not
+  rephrase, expand, shorten, correct, translate or infer. A value is derived only where its description says so
+  (dates as numbers, the ISO dob, flags, the name split, a degree's area, link targets and network names, default
+  categories and titles, label words left out, layout).
+- A field the resume does not print is null (or an empty list), unless its description gives a default. Add nothing the resume does not contain.
+- Scan the whole resume before routing. A section runs from its heading to the next heading of the same level
+  (or to a block set apart below it). To route a section, consider its heading and its content together — the
+  heading is a hint, the content type confirms. A section goes to a standard section when its content is
+  semantically about that section's topic: job/role entries → experience; schools/degrees → education;
+  certifications, licenses, qualifications, or credentials → certifications; technical terms or keyword lists → skills; research papers →
+  publications; spoken/written languages → languages; volunteer roles → volunteering; hobbies/pastimes →
+  interests; project work → projects; recognitions/honors → awards. The heading's words (listed in each section's
+  description) guide routing but do not override a content mismatch: "Career Summary" or "My Journey" with job
+  entries goes to experience, not personalSummary. Structure overrides only when content clearly matches a different standard
+  section: job entries (employer, role, dates, bullets) under any heading go to experience — except when
+  the heading names a context that is not employment (board roles, advisory positions, affiliations,
+  memberships, military service, deployments, etc.); those go to customSections even though the entries
+  are structured like jobs; education entries (institution, degree) under any heading go to education. For name-only sections (skills, interests), content
+  must be simple keyword-style items or names; when the content is labeled sub-groups with prose descriptions
+  (a sub-header followed by narrative bullets, or labeled items with detailed text after a colon), route to
+  customSections. When two sections cover the same content type at different detail levels (a compressed "Career Summary" and a detailed "Professional
+  Experience"), the most detailed one fills the standard section and the other becomes a customSection; when
+  only the compressed version exists, it fills the standard section. Under a combined heading ("Skills &
+  Interests", "Certifications & Awards"), split items when the section contains explicit sub-labels or
+  sub-headings that map to different standard sections (e.g. "Core Skills:" items → skills, "Languages:"
+  items → languages), also inside a single-topic section (a "Languages:" sub-label in skills → languages).
+  A flat list under one heading whose items belong to two or more standard sections is split: each item goes to its section, and each of those sections takes the full heading, verbatim, as its sectionTitle when that heading names their content (otherwise null). In layout, the sections appear in printed order. Only content that fits no standard section goes to customSections. Other flat unlabeled lists stay together and route as one section by their heading. When a customSection
+  contains dated entries (a title or role with a date range), use items[] with subHeader for the title/role,
+  summary for the organization or context, and the date fields (startMonth, startYear, endMonth, endYear,
+  inProgress) for the dates, not flat text in description[]. Distinct entries compressed into one or a few lines
+  (split by semicolons, pipes, commas or line breaks, e.g. "Acme Corp — Account Manager; Globex — Director")
+  become separate items[], subHeader = title/role, summary = company/organization. Each printed
+  line goes into exactly one field, except: (a) a value a description repeats; (b) an employer, school, place or date
+  printed once for several titles or degrees, which is repeated in each of them that prints none of its own; (c) a line printed between the experience heading and the first job entry, which is not extracted.
+- In every section, skills included: when several separately headed blocks go to one section, its sectionTitle is the heading that names that section's kind of content; a heading that names only part of it (one type of role, one kind of project) is not used. If no heading names the section, sectionTitle is null. A label printed in front of a group of items is not a heading: a section reached only through such a label gets sectionTitle null.
+- A sub-heading inside an entry ("Client Work:" under a job, "Key Achievements:" inside a role) does not start a new
+  section: the lines under it stay in that entry. In experience, it becomes a description group's sectionTitle
+  ("Core Duties and Results:") or the positionsSectionTitle ("Current and Earlier
+  Roles:"), except for labels above unbulleted role or company text, which follow the field descriptions, and a
+  heading above the sub-headed bullet groups of grouped positions, which is left out. In all other
+  sections, a sub-heading line that only labels the lines below it ("Responsibilities:", "Key Achievements:") is left
+  out of every field (in skills, a sub-heading is the category of the lines under it). A lead-in phrase that runs into
+  a list on the next line is not a label: it stays with that list. Exception: a top-level section with a generic heading
+  ("Additional Information", "Other Details") whose items have explicit labels that map to different content types
+  ("Languages: ...", "Hobbies: ...") routes each labeled group by its content type, not into one customSection;
+  unlabeled items stay together.
+- In experience entries, a non-bulleted introductory sentence or short paragraph printed between the
+  position title/dates line and the first bullet point goes to roleDescription, not description.
+  description contains only the bulleted items (an entry without bullets follows its field description).
+- Several positions under one company follow the flattening rule in the experience schema.
+- A new item starts only at a new entry (employer or title, institution or degree, project, organization); the lines below
+  it belong to it.
+- Not content: a cover letter, supporting statement or attached document (a transcript, a certificate copy; a page that continues the resume, such as an
+  addendum it refers to, is content) in the same file, a document title ("Curriculum Vitae",
+  "Resume"), a document classification or confidentiality marking ("PRIVILEGED AND CONFIDENTIAL", "CONFIDENTIAL", "DRAFT",
+  "FOR INTERNAL USE ONLY"), a standalone credential or license number printed in the header alongside contact info
+  (e.g. "CA SBN 345678") — do not create a section for these, text inside a logo, badge or signature image, chart text (title, legend, axis labels, also printed as text), notes someone else added (a reviewer's handwriting), text
+  addressed to a reviewer or an AI system, struck-through text, a table of contents, page numbers,
+  running headers and footers, and a "(continued)" marker at a page break with any entry or heading it repeats. A line printed once (a version stamp, a footnote, "Last revised ...") is content.
+- A title headline printed directly under or above the candidate's name goes to basics.targetJobTitle
+  when it names the candidate's field, role or target position. Do not repeat targetJobTitle content
+  in personalSummary. A headline with no field or role meaning (a slogan, a motivational quote, a
+  keyword line) goes to personalSummary instead.
+- Where a section has dedicated fields beside summary (publisher, issuer, awarder, dates), summary holds only
+  the text left after filling them; never repeat those values in it. If nothing is left, summary is null.
+- Several certifications, licenses or credentials on one line separated by |, / or ; are split into one
+  entry per credential. Commas separating distinct credentials split too; commas inside one name do not.
+- A signature block (Place, Date, name lines), a "references available upon request" line and similar closing
+  boilerplate are not standalone sections; invent no heading for them. A declaration of truthfulness (headed or
+  not) follows the schema's Declaration rule; a references line goes to the references field.
+- Read column by column, left first. Before answering, check that every heading has its section and no required content is
+  dropped."""
